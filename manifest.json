@@ -2,7 +2,7 @@
   "name": "ETABS Column Rebar",
   "short_name": "Column Rebar",
   "description": "ดูและจัดเหล็กเสาจาก ETABS .e2k แล้วส่งกลับไปรัน Check หรือ Design",
-  "id": "./",
+  "id": "/Col-for-Etabs/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

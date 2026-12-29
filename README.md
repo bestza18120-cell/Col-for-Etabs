@@ -25,14 +25,16 @@
 
 ## ขึ้นเว็บด้วย GitHub Pages
 
-1. สร้าง repository ใหม่ เช่น `COLUMN-ETABS` เลือก **Public**
+1. สร้าง repository ใหม่ เช่น `Col-for-Etabs` เลือก **Public**
 2. **Add file → Upload files** ลากไฟล์ทั้งหมดขึ้นไป รวมโฟลเดอร์ `icons` และ `vendor` แล้ว **Commit changes**
 3. **Settings → Pages** เลือก **Deploy from a branch**, Branch `main` / `(root)` แล้ว **Save**
-4. รอ 1–2 นาที จะได้ลิงก์ `https://<username>.github.io/COLUMN-ETABS/`
+4. รอ 1–2 นาที จะได้ลิงก์ `https://<username>.github.io/Col-for-Etabs/`
 
 **ห้ามเอาไฟล์โครงการขึ้น repo** (`.e2k`, `.column`, `.EDB`, ตาราง Excel) เพราะ repo เป็น public ไฟล์ `.gitignore` กันให้เฉพาะตอนใช้ git ไม่ได้กันตอนลากไฟล์ผ่านหน้าเว็บ
 
 ## ออกเวอร์ชันใหม่
+
+> อย่าเปลี่ยนค่า `id` ใน `manifest.json` และแอปอื่นใน GitHub Pages บัญชีเดียวกันต้องใช้ `id` ไม่ซ้ำกัน ถ้าซ้ำ Chrome/Edge จะถือว่าเป็นแอปเดียวกัน
 
 1. แก้หรือแทนที่ไฟล์ แล้ว **เปลี่ยนเลข `VERSION` ใน `sw.js`** ทุกครั้ง ไม่อย่างนั้นผู้ใช้จะไม่เห็นเวอร์ชันใหม่
 2. อัปโหลดทับใน GitHub ผู้ใช้จะเห็นแถบ "มีเวอร์ชันใหม่" เมื่อเปิดแอปครั้งถัดไป
