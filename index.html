@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>ETABS Column Rebar</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b2542">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Column Rebar">
+<script>/* ใส่ธีมก่อนหน้าเว็บแสดงผล กันหน้าจอกะพริบ */
+(function(){var t='dark';try{t=localStorage.getItem('colrebar:theme')||t}catch(e){}document.documentElement.setAttribute('data-theme',t)})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151c);--ink:light-dark(#14202e,#e9eef4);--mute:light-dark(#566373,#9aa8b8);--line:light-dark(#d3dae2,#2d3845);--soft:light-dark(#eef2f6,#1a222c);--pick:light-dark(#d6006c,#ff5aa8);--head:light-dark(#12345c,#0b2542);
+--dm:light-dark(#6d3be0,#b79bff);--sh:light-dark(#00806f,#2fd0b8);--ax:light-dark(#d62828,#ff7b72);--tie:light-dark(#1f6fc4,#6db2f2);--leg:light-dark(#4d5b6b,#c3ccd6);--c0:#f5b800;--c1:#8cc4f0;--c2:#2f80d6;--c3:light-dark(#0f3d86,#2350a8);--c4:#ea5a1c;--c5:#a3112f;--cx:light-dark(#aab3bd,#66727f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai","Sarabun",sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button,select,.btn{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:6px 14px;cursor:pointer}
+html:fullscreen{background:var(--bg);overflow:auto}
+:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+h1,h2,h3,p{margin:0}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--head);color:#fff;padding:12px max(16px,2vw);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+header h1{font-size:24px;line-height:1.2;font-weight:700}
+header p{font-size:14px;color:#c9d8ea;overflow-wrap:anywhere}
+header>div:first-child{flex:1 1 220px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;position:relative;color:#fff;background:transparent;border-color:#7f9bbb}
+header .pri{background:#fff;color:#12345c;border-color:#fff;font-weight:600}
+.btn.main{background:#fff;color:#12345c;border-color:#fff;font-weight:600}
+.btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.btn:focus-within{outline:3px solid #ff8cc4;outline-offset:2px}
+header button{background:transparent;color:#fff;border-color:#7f9bbb}
+#note{padding:10px max(16px,2vw);background:light-dark(#fff3cd,#3a2f0c);font-size:15px}
+#exp{padding:14px max(16px,2vw);background:var(--soft);border-bottom:1px solid var(--line)}#exp fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:10px}#exp legend{font-weight:700;margin-bottom:8px}
+#exp label{display:flex;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-size:14px;line-height:1.4}#exp label:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}#exp input{width:20px;height:20px;flex:none;margin:2px 0}#exp em{display:block;font-style:normal;color:light-dark(#8a5a00,#f0c45a)}#exp b{display:block;font-size:16px}#exp>div{display:flex;gap:8px;margin-top:12px}#x-go{background:var(--head);color:#fff;font-weight:600;min-width:120px}
+#msg{padding:10px max(16px,2vw);background:light-dark(#dcecfb,#12304f);font-size:15px;white-space:pre-line}
+#upd{padding:10px max(16px,2vw);background:light-dark(#12345c,#2f80d6);color:#fff;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#upd button{background:#fff;color:#12345c;border-color:#fff}
+header #ver{font-size:13px;font-weight:500;min-height:28px;padding:2px 10px;border-radius:14px;vertical-align:middle;margin-left:6px}
+#err{padding:10px max(16px,2vw);background:light-dark(#fde2e2,#451a1f);font-size:15px}
+</style>
+<div id="upd" role="status" hidden><span id="upd-t">มีเวอร์ชันใหม่</span><button type="button" id="upd-go">อัปเดตเลย</button><button type="button" id="upd-no">ไว้ทีหลัง</button></div>
+<header>
+<div><h1>ETABS Column Rebar <button type="button" id="ver">local</button></h1><p id="fname"></p></div>
+<div class="acts">
+<button id="new" type="button">New</button>
+<button id="opn" type="button" class="pri">Open</button><input type="file" id="f-e2k" accept=".e2k,.$et,.txt,.column,.json" hidden>
+<button id="sav" type="button">Save</button>
+<button id="sas" type="button">Save As</button>
+<label class="btn">Open design table<input type="file" id="f-tab" accept=".xlsx,.xls,.csv,.txt"></label>
+<button id="e2k" type="button" hidden>Export .e2k</button>
+<button id="csv" type="button" hidden>Export CSV</button>
+<button id="thm" type="button" aria-label="สลับธีมมืดหรือสว่าง">Light</button>
+<button id="ins" type="button" hidden>Install</button>
+<button id="full" type="button" hidden>Full screen</button>
+</div>
+</header>
+<div id="err" role="alert" hidden></div>
+<form id="exp" hidden><fieldset><legend>Export .e2k: ETABS mode</legend>
+<label><input type="radio" name="mode" value="check"><span><b>Check</b>เสาทุกต้นให้ ETABS ตรวจเหล็กที่ใส่ไว้<em id="x-why"></em></span></label>
+<label><input type="radio" name="mode" value="design"><span><b>Design</b>เสาทุกต้นให้ ETABS คำนวณเหล็กใหม่ เหล็กที่ใส่จะไม่ถูกใช้</span></label></fieldset>
+<div><button type="submit" id="x-go">Export</button><button type="button" id="x-no">Cancel</button></div></form>
+<div id="msg" role="status" hidden></div>
+<div id="note" hidden></div>
+
+<style>
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0}
+.plan{display:flex;flex-direction:column;min-height:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px max(16px,2vw);align-items:center;border-bottom:1px solid var(--line)}
+.bar select{flex:0 1 190px;font-weight:600}.bar input{flex:1 1 130px;max-width:200px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 12px}
+.sq{width:44px;padding:0;font-size:20px;line-height:1}
+#keys{display:flex;flex-wrap:wrap;gap:6px;padding:8px max(16px,2vw)}
+#keys button{display:flex;gap:7px;align-items:center;font-size:14px;padding:4px 10px;min-height:44px}
+#keys i{width:16px;height:16px;border-radius:2px;border:1px solid var(--ink)}
+#keys button[aria-pressed=true]{border-color:var(--pick);box-shadow:inset 0 0 0 1px var(--pick)}
+#keys b{font-weight:700}
+.sheet{flex:1;position:relative;min-height:320px;overflow:hidden}
+#svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#zf{font-size:14px}.sq svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.sq:disabled{opacity:.35;cursor:default}
+#msg button{margin-left:12px}
+#svg text{font-family:inherit;fill:var(--ink)}
+.drop{position:absolute;inset:12px;border:3px dashed var(--pick);background:color-mix(in srgb,var(--bg) 88%,transparent);display:grid;place-items:center;font-size:22px;font-weight:600;pointer-events:none;z-index:2}
+aside{border-left:1px solid var(--line);overflow-y:auto;padding:18px 20px 32px}
+@media(max-width:860px){html,body{height:auto}main{display:block}.sheet{height:56vh;height:56svh}aside{border-left:0;border-top:1px solid var(--line)}}
+@media(min-width:861px) and (max-width:1000px){main{grid-template-columns:minmax(0,1fr) 330px}}
+</style>
+<main id="main">
+<section class="plan" aria-label="ผังเสา">
+<div class="bar">
+<button class="sq" id="un" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M8 5 3.5 9.500 8 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-4"/></svg></button>
+<button class="sq" id="re" type="button" aria-label="Redo" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="M16 5l4.500 4.500L16 14M20 9.500H10a5.500 5.500 0 0 0 0 11h4"/></svg></button>
+<button class="sq" id="up" type="button" aria-label="ขึ้นหนึ่งชั้น">↑</button>
+<button class="sq" id="dn" type="button" aria-label="ลงหนึ่งชั้น">↓</button>
+<select id="story" aria-label="ชั้น"></select>
+<input id="find" type="search" list="labs" placeholder="Find column" aria-label="หาเสาตามเบอร์"><datalist id="labs"></datalist>
+<button class="sq" id="zi" type="button" aria-label="ซูมเข้า">+</button><button class="sq" id="zo" type="button" aria-label="ซูมออก">−</button><button class="sq" id="zf" type="button" aria-label="แสดงทั้งผัง">Fit</button>
+<select id="src" aria-label="ค่าที่แสดงในผัง" hidden><option value="e2k">Provided rebar</option><option value="des">Required rebar</option><option value="psh">Provided shear</option><option value="shr">Required shear</option></select>
+</div>
+<div id="keys" role="group" aria-label="กรองตาม % เหล็ก"></div>
+<div class="sheet"><svg id="svg" role="img" aria-label="ผังเสา คลิกที่เสาเพื่อดูเหล็กเสริม"></svg>
+<div class="drop" id="drop" hidden>วางไฟล์ .e2k หรือตารางผลออกแบบ</div></div>
+</section>
+
+<style>
+aside h2{font-size:22px;line-height:1.25}aside .sub{color:var(--mute);font-size:14px}
+.rho{display:flex;align-items:baseline;gap:12px;margin:10px 0 2px;flex-wrap:wrap}
+.rho strong{font-size:58px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}
+.rho span{font-size:17px;font-weight:600}
+.tag{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:4px;margin-top:4px}
+#sec{display:block;width:100%;max-width:460px;height:auto;margin:10px auto 6px}.cap{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:14px;margin:0 0 18px}.cap i{display:inline-block;width:20px;height:4px;border-radius:2px;vertical-align:middle;margin-right:7px}.cap .h{background:var(--tie)}.cap .c{background:var(--leg)}
+#sec text{fill:var(--mute);font-size:13px;font-family:inherit}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 16px;margin:0 0 20px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;text-align:right;font-weight:500;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+aside h3{font-size:17px;margin-bottom:6px}
+.two{display:grid;gap:22px;margin-top:16px}
+.ev{overflow-y:auto;max-height:min(520px,64vh);border:1px solid var(--line);border-radius:6px;position:relative}
+.ev svg{display:block;width:100%;max-width:460px;margin:auto}.ev text{font-family:inherit;fill:var(--ink);font-size:14px}.ev .m{fill:var(--mute);font-size:13px}.ev .s{font-size:13.5px;font-weight:600}.ev .mk{font-size:13px;font-weight:700}.ev .bad{fill:light-dark(#b93a05,#ff8a55);font-weight:700}.ev .p{font-size:18px;font-weight:700}
+.ev g[data-i]{cursor:pointer}.ev g[data-i]:hover .hit{fill:var(--soft)}.ev .hit{fill:transparent}.ev g[aria-current=true] .hit{fill:var(--soft)}
+@media(min-width:1180px){main{grid-template-columns:minmax(0,1fr) 640px}.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ev{max-height:calc(100vh - 110px)}}
+.st{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:4px;margin:4px 0 0 6px;border:1px solid currentColor}.st.e{color:var(--pick)}.st.o{color:var(--ink)}.st.h{color:var(--sh)}.st.k{color:light-dark(#1d5fae,#8cc4f0)}.st.n{color:var(--mute)}
+.sc{display:grid;gap:3px;font-size:13px;color:var(--mute);margin:6px 0 8px}.sc select{width:100%;min-height:44px;color:var(--ink);font-size:16px}
+.cf{display:flex;gap:12px;align-items:center;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;margin-bottom:10px;cursor:pointer;line-height:1.35}.cf input{width:24px;height:24px;flex:none;accent-color:#2f80d6}.cf small{display:block;color:var(--mute);font-size:13px}
+.hint{font-size:13px;color:var(--mute)}.in .y:disabled{background:var(--soft);color:var(--mute);cursor:not-allowed}
+.in{border:1px solid var(--line);border-radius:6px;padding:12px;margin:4px 0 16px;display:grid;gap:10px}
+.in .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;align-items:end}.in label{display:grid;gap:3px;font-size:13px;color:var(--mute);line-height:1.25}
+.in input,.in select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:4px 8px;font-size:16px}
+.in b{font-size:15px}.in .go{display:flex;flex-wrap:wrap;gap:8px}.in .go button{flex:1 1 110px}.in .go .y{background:var(--head);color:#fff;font-weight:600}
+.ck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.ck small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:light-dark(#1d5fae,#8cc4f0);font-weight:600}.ng{color:light-dark(#b93a05,#ff8a55);font-weight:700}#chk{margin-bottom:18px}
+.warn .R{color:var(--pick)}.warn .D{color:var(--dm)}.warn .S{color:var(--sh)}
+.warn{margin:10px 0;padding:8px 12px;background:light-dark(#fff3cd,#3a2f0c);border-radius:4px;font-size:14px}
+.map{display:grid;gap:8px;margin-top:8px}.map label{display:grid;gap:2px;font-size:14px}
+</style>
+<aside id="side" aria-live="polite"></aside>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const f=(v,d=2)=>v==null||!isFinite(v)?'–':v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const isNum=t=>/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t);
+
+/* ---------- อ่าน .e2k ---------- */
+function toks(l){const o=[];for(const m of l.matchAll(/"([^"]*)"|(\S+)/g))o.push(m[1]!==undefined?{q:1,v:m[1]}:{q:0,v:m[2]});return o}
+function attrs(t,i){const a={};while(i<t.length){const k=t[i++];if(k.q||isNum(k.v))continue;
+  const n=t[i];if(n&&(n.q||isNum(n.v))){if(!(k.v in a))a[k.v]=n.q?n.v:+n.v;i++}else a[k.v]??=true}return a}
+const LEN={M:1000,MM:1,CM:10,FT:304.8,IN:25.4},FORCE={KGF:1,TONF:1000,N:.1019716,KN:101.9716,LB:.4535924,KIP:453.5924};
+function parse(text){
+  const m={u:1,ksc:1,stories:[],pts:{},lines:{},areas:{},fs:{},cs:{},mat:{},bars:[],grids:[],gg:[],gs:{},la:new Map,aa:[],base:0};
+  let tower='';
+  for(const raw of text.split(/\r\n?|\n/)){
+    const l=raw.trim();if(!l||l[0]==='$')continue;
+    const t=toks(l),k=t[0].v,n=t[1]?.v;if(n===undefined)continue;
+    if(k==='UNITS'){const L=LEN[(t[2]?.v||'').toUpperCase()],F=FORCE[n.toUpperCase()];if(L)m.u=L;if(L&&F)m.ksc=F/((L/10)**2)}
+    else if(k==='STORY'){const a=attrs(t,2);if(a.TOWER)tower=a.TOWER;m.stories.push({n,tw:a.TOWER||tower,h:+a.HEIGHT||0,el:a.ELEV})}
+    else if(k==='POINT')m.pts[n]=[+t[2]?.v||0,+t[3]?.v||0];
+    else if(k==='LINE')m.lines[n]={t:(t[2]?.v||'').toUpperCase(),a:t[3]?.v,b:t[4]?.v};
+    else if(k==='AREA'){const c=+t[3]?.v||0;m.areas[n]={t:(t[2]?.v||'').toUpperCase(),p:t.slice(4,4+c).map(x=>x.v)}}
+    else if(k==='FRAMESECTION'){const a=attrs(t,2),o=m.fs[n]??={};for(const x in a)o[x]??=a[x]}
+    else if(k==='CONCRETESECTION'){const a=attrs(t,2),o=m.cs[n]??={};for(const x in a)o[x]??=a[x]}
+    else if(k==='MATERIAL'){const a=attrs(t,2),o=m.mat[n]??={};for(const x in a)o[x]??=a[x]}
+    else if(k==='REBARDEFINITION'){const a=attrs(t,2);m.bars.push({n,A:+a.AREA,d:+a.DIA})}
+    else if(k==='GRIDSYSTEM'){m.gs[n]={...m.gs[n],...attrs(t,2)}}
+    else if(k==='GRID'){const a=attrs(t,2);m.grids.push({s:n,l:a.LABEL??'',d:a.DIR,c:+a.COORD})}
+    else if(k==='GENGRID'){const a=attrs(t,2);if('X1'in a)m.gg.push({s:n,l:a.LABEL??'',x1:+a.X1,y1:+a.Y1,x2:+a.X2,y2:+a.Y2})}
+    else if(k==='LINEASSIGN'){const s=t[2]?.v,key=n+'\n'+s,a=attrs(t,3),o=m.la.get(key)||{n,s};for(const x in a)o[x]??=a[x];m.la.set(key,o)}
+    else if(k==='AREAASSIGN')m.aa.push([n,t[2]?.v]);
+  }
+  return build(m);
+}
+const FYG={SR24:2400,SD40:4000,SD50:5000};
+const nameG=n=>{const q=String(n??'').toUpperCase().replace(/[\s_-]/g,'').match(/SR24|SD40|SD50/);return q?q[0]:null};
+/* เกรดเหล็ก ดูจากชื่อวัสดุก่อน ถ้าไม่มีจึงดูจาก FY */
+function gradeOf(m,n){const g=nameG(n);if(g)return g;const y=m.mat[n]?.FY*m.ksc;return y?Object.keys(FYG).find(k=>Math.abs(y/FYG[k]-1)<.03)||null:null}
+function secInfo(m,name){
+  const F=m.fs[name]||{},C=m.cs[name],u=m.u,sh=String(F.SHAPE||''),r={name,shape:sh,mat:F.MATERIAL,why:''};
+  const D=+F.D*u,B=+F.B*u;
+  if(/concrete rect/i.test(sh)){r.k='R';r.D=D;r.B=B;r.Ag=B*D}
+  else if(/concrete circ/i.test(sh)){r.k='C';r.D=r.B=D;r.Ag=Math.PI*D*D/4}
+  else if(/concrete (l|tee)/i.test(sh)){const tf=+F.TF*u,tw=+F.TW*u;r.k='L';r.D=D;r.B=B;r.Ag=D*tw+(B-tw)*tf}
+  const fc=m.mat[r.mat]?.FC;if(fc)r.fc=fc*m.ksc;
+  if(!r.k){r.why=/^SD|designer/i.test(sh)?'หน้าตัดทำจาก Section Designer แอพยังอ่านเหล็กของหน้าตัดแบบนี้ไม่ได้':'หน้าตัดไม่ใช่เสา คสล. สี่เหลี่ยมหรือกลม';return r}
+  if(!C||!/column/i.test(C.TYPE||'')){r.why=C?'หน้าตัดนี้ตั้งเหล็กเป็นแบบคาน (Beam) ไม่ใช่เสา':'ไฟล์ไม่มีข้อมูลเหล็กของหน้าตัดนี้';return r}
+  r.design=/design/i.test(C.DESIGNCHECK||'');r.hasMode=!!C.DESIGNCHECK;
+  r.cover=C.COVER*u;r.mmat=C.LONGBARMATERIAL;r.mg=gradeOf(m,r.mmat);r.mfy=m.mat[r.mmat]?.FY*m.ksc||FYG[r.mg];r.tmat=C.CONFINEBARMATERIAL;r.tg=gradeOf(m,r.tmat);r.tfy=m.mat[r.tmat]?.FY*m.ksc||FYG[r.tg];r.tie=C.CONFINEBARAREA*u*u;r.ts=C.CONFINEBARSPACING*u;r.spiral=/spiral/i.test(C.TRANSREINF||'');r.t3=C.NUMCONFINEBARS3;r.t2=C.NUMCONFINEBARS2;
+  const area=(num,nam)=>{for(const k in C)if(num.test(k)&&typeof C[k]==='number'&&C[k]>0)return C[k]*u*u;
+    for(const k in C)if(nam.test(k)&&!/MATERIAL/.test(k)){const b=m.bars.find(b=>b.n===String(C[k]));if(b)return b.A*u*u}};
+  const A=area(/^LONG.*AREA$/,/^LONG/),Ac=area(/CORNER.*AREA/,/CORNER/)||A,P=String(C.PATTERN||'').match(/^([RC])-(\d+)(?:-(\d+))?/i);
+  if(!A||!P){r.why='อ่านรูปแบบเหล็กไม่ได้ ('+(C.PATTERN||'ไม่มี PATTERN')+')';return r}
+  if(P[1].toUpperCase()==='R'&&P[3]){r.n2=+P[2];r.n3=+P[3];r.n=2*(r.n2+r.n3)-4;r.As=4*Ac+(r.n-4)*A}
+  else{r.circ=1;r.n=+P[2];r.As=r.n*A}
+  r.bar=barName(m,A);r.db=Math.sqrt(4*A/Math.PI);
+  if(Ac!==A){r.cbar=barName(m,Ac);r.cdb=Math.sqrt(4*Ac/Math.PI)}
+  r.rho=r.As/r.Ag*100;return r}
+function barName(m,A){const b=m.bars.find(b=>Math.abs(b.A*m.u*m.u/A-1)<.012),d=Math.round(Math.sqrt(4*A/Math.PI));return b&&!isNum(b.n)?b.n:'DB'+d}
+function build(m){
+  const multi=new Set(m.stories.map(s=>s.tw).filter(Boolean)).size>1,by={};
+  m.stories.forEach((s,i)=>{s.i=i;s.keys=[s.tw+'-'+s.n,s.n];s.lab=multi?s.tw+' · '+s.n:s.n;for(const k of s.keys)by[k]??=s;s.cols=[];s.beams=[];s.walls=[];
+    const nx=m.stories[i+1];s.below=nx&&nx.tw===s.tw?nx:null});
+  for(let i=m.stories.length-1;i>=0;i--){const s=m.stories[i];s.z=s.below?s.below.z+s.h*m.u:(s.el||0)*m.u}
+  const S={},P=id=>{const p=m.pts[id];return p&&[p[0]*m.u,p[1]*m.u]};
+  for(const a of m.la.values()){const L=m.lines[a.n],s=by[a.s];if(!L||!s)continue;const p=P(L.a),q=P(L.b);if(!p||!q)continue;
+    if(L.t==='COLUMN'){if(!a.SECTION||/^none$/i.test(a.SECTION))continue;
+      s.cols.push({n:a.n,s,raw:a.s,x:q[0],y:q[1],ang:+a.ANG||0,sec:S[a.SECTION]??=secInfo(m,a.SECTION)})}
+    else if(L.t==='BEAM')s.beams.push([p,q])}
+  for(const [n,st] of m.aa){const A=m.areas[n],s=by[st];if(A?.t!=='PANEL'||!s)continue;const ps=[...new Set(A.p)].map(P).filter(Boolean);if(ps.length>1)s.walls.push([ps[0],ps[1]])}
+  const g=[];for(const x of m.grids){if(!isFinite(x.c)||!/^[XY]$/i.test(x.d))continue;const o=m.gs[x.s]||{},ox=+(o.X??o.XORIGIN??o.ORIGINX??0)||0,oy=+(o.Y??o.YORIGIN??o.ORIGINY??0)||0;
+    g.push({l:x.l,v:/x/i.test(x.d),c:(x.c+(/x/i.test(x.d)?ox:oy))*m.u})}
+  const st=m.stories.filter(s=>s.cols.length);
+  if(!st.length)throw Error(m.stories.length?'อ่านไฟล์ได้ แต่ไม่พบเสาที่กำหนดหน้าตัดไว้ในโมเดล':'ไฟล์นี้ไม่ใช่ .e2k หรืออ่านรูปแบบไม่ได้ ให้ export จาก ETABS ที่ File > Export > ETABS .e2k Text File');
+  return{src:m,st,u:m.u,grids:g,gg:m.gg.map(x=>({l:x.l,p:[x.x1*m.u,x.y1*m.u],q:[x.x2*m.u,x.y2*m.u]})),secs:S,all:st.flatMap(s=>s.cols)}}
+
+/* ---------- ตารางผลออกแบบจาก ETABS ---------- */
+let T=null,V=null;
+const norm=s=>String(s??'').toLowerCase().replace(/[\s_.\/-]/g,'');
+const MAJ=/^(at|av|ats|avs)s?v?(major|maj|22|2)|^(v|shear)(major|maj|22|2).*(rebar|reinf)/,MIN=/^(at|av|ats|avs)s?v?(minor|min|33|3)|^(v|shear)(minor|min|33|3).*(rebar|reinf)/;
+function findTable(sheets){
+  let best=null,shear=null;
+  for(const [name,rows] of sheets)for(let r=0;r<Math.min(12,rows.length);r++){
+    const h=rows[r].map(norm),st=h.findIndex(x=>x==='story'||x==='level');if(st<0)continue;
+    const lb=h.findIndex(x=>['label','column','columnlabel','object','element','columnbay'].includes(x));if(lb<0)continue;
+    const u=rows[r+1]&&!String(rows[r+1][st]??'').trim()?rows[r+1]:null;
+    const base={name,head:rows[r],h,u,st,lb,rows:rows.slice(u?r+2:r+1),mode:h.findIndex(x=>/^(design(\/?check|orcheck|type|opt)|designcheck)/.test(x)),tw:h.indexOf('tower')};
+    const isS=x=>MAJ.test(x)||MIN.test(x)||/shear|combo/.test(x),find=q=>h.findIndex(x=>!isS(x)&&q(x));
+    let v=find(x=>/rebar%|pmmratioorrebar|rebarpercent|rebarratio/.test(x)),sc=3;
+    if(v<0)v=find(x=>x==='as'||/^(aslong|asreq|asrequired|longrebararea|rebararea)/.test(x));
+    if(v<0){v=find(x=>/pmmratio|^pmm$/.test(x));sc=2}
+    if(v<0){v=find(x=>/rebar/.test(x));sc=1}
+    if(v>=0&&(!best||sc>best.sc))best={...base,sc,v};
+    const a=h.findIndex(x=>!/combo/.test(x)&&MAJ.test(x)),b=h.findIndex(x=>!/combo/.test(x)&&MIN.test(x));
+    if((a>=0||b>=0)&&!shear)shear={...base,a,b};
+    break}
+  return{best,shear}}
+const cell=x=>String(x??'').trim();
+function matcher(t){const idx={};for(const c of M.all){idx[c.s.n+'\n'+c.n]??=c;idx[c.s.tw+'\n'+c.s.n+'\n'+c.n]=c}
+  return r=>{const s=cell(r[t.st]),l=cell(r[t.lb]);return(t.tw>=0&&idx[cell(r[t.tw])+'\n'+s+'\n'+l])||idx[s+'\n'+l]}}
+/* Av/s ทุกหน่วยแปลงเป็น mm²/m */
+const VU={mm2m:['mm²/m',1],cm2m:['cm²/m',100],mm2mm:['mm²/mm',1000],cm2cm:['cm²/cm',1e4],m2m:['m²/m',1e6],in2ft:['in²/ft',2116.667],in2in:['in²/in',25400]};
+function applyShear(){const m=matcher(V);V.map=new Map;V.hit=0;const un=norm(V.u?.[V.a>=0?V.a:V.b]).replace('²','2').replace('^','');
+  V.guess=!VU[un];V.used=V.unit&&V.unit!=='auto'?V.unit:VU[un]?un:'mm2m';const F=VU[V.used][1];
+  for(const r of V.rows){const c=m(r);if(!c)continue;let o=V.map.get(c);if(!o){V.map.set(c,o={});V.hit++}
+    for(const [k,i] of[['maj',V.a],['min',V.b]]){if(i<0)continue;const x=cell(r[i]),n=parseFloat(x.replace(/,/g,''));if(/o\/?s|over/i.test(x))o.os=true;else if(isFinite(n))o[k]=Math.max(o[k]??0,n*F)}}}
+function shr(c){const o=V?.map.get(c);if(!o||c.sec.sz||(o.maj==null&&o.min==null&&!o.os))return null;const S=c.sec,q={os:o.os,d:[]},cf=S.fy0&&S.tfy?Math.min(S.fy0,4200)/Math.min(S.tfy,4200):1;
+  for(const [k,n,L] of[['maj','Shear V2',S.circ?2:S.t2],['min','Shear V3',S.circ?2:S.t3]]){if(o[k]==null)continue;const A=L&&S.tie?L*S.tie:0,pv=A&&S.ts?A*1000/S.ts:null;
+    const eq=o[k]*cf;q.d.push({n,req:o[k],eq,L,pv,ratio:pv?eq/pv:null,s:A&&eq>0?Math.floor(A*1000/eq/5)*5:null})}
+  q.g=[...q.d].sort((a,b)=>(b.ratio??0)-(a.ratio??0)||b.req-a.req)[0];return q}
+function applyTable(){
+  const {rows,st,lb,v,mode,tw,u}=T,find=matcher(T);T.map=new Map;
+  const nums=[];let pct=false;
+  for(const r of rows){const c=cell(r[v]);if(/%/.test(c))pct=true;const n=parseFloat(c.replace(/,/g,''));if(isFinite(n)&&!(mode>=0&&/check/i.test(cell(r[mode]))))nums.push(n)}
+  const un=norm(u?.[v]).replace('²','2').replace('^','');
+  let k=T.unit||'auto';
+  if(k==='auto'){k=pct||un==='%'?'pct':/^(mm2|cm2|m2|in2)$/.test(un)?un:/^as/.test(T.h[v])?'mm2':Math.max(...nums,0)<=.12?'frac':'pct'}
+  T.used=k;const F={mm2:1,cm2:100,m2:1e6,in2:645.16};
+  let hit=0,miss=0;
+  for(const r of rows){const s=cell(r[st]),l=cell(r[lb]);if(!s||!l)continue;
+    const c=find(r);if(!c){miss++;continue}
+    const x=cell(r[v]),n=parseFloat(x.replace(/,/g,'')),o=T.map.get(c)||{};if(!T.map.has(c)){T.map.set(c,o);hit++}
+    if(/o\/?s|over/i.test(x)||r.some((q,i)=>!MAJ.test(T.h[i])&&!MIN.test(T.h[i])&&/^o\/s\b|overstress/i.test(cell(q))))o.os=true;
+    if(!isFinite(n))continue;
+    if(k==='dc'||(mode>=0&&/check/i.test(cell(r[mode]))))o.dc=Math.max(o.dc??0,n);
+    else{const p=k==='pct'?n:k==='frac'?n*100:c.sec.Ag?n*F[k]/c.sec.Ag*100:NaN;if(isFinite(p))o.rho=Math.max(o.rho??0,p)}}
+  T.hit=hit;T.miss=miss}
+
+/* ---------- ช่วงสี ---------- */
+const BIN=[['< 1%','var(--c0)','#14202e','Below 1% minimum'],['1–2%','var(--c1)','#14202e','Within 1–2%'],['2–3%','var(--c2)','#fff','Within 2–3%'],['3–4%','var(--c3)','#fff','Within 3–4%'],['4–8%','var(--c4)','#14202e','Over 4%, tight at laps'],['> 8%','var(--c5)','#fff','Over 8% maximum'],['No data','var(--cx)','#14202e','No data']];
+const NO=['','','',''],SBIN=[['Ties ≤ 50%','var(--c1)','#14202e','Ties OK'],['50–80%','var(--c2)','#fff','Ties OK'],['80–100%','var(--c3)','#fff','Ties OK'],['> 100%','var(--c4)','#14202e','Ties NG'],NO,NO,['No data','var(--cx)','#14202e','No data']];
+const isS=()=>srcv==='shr'||srcv==='psh',BN=()=>isS()?SBIN:BIN;
+let M,cur,sel,srcv='e2k',filt=new Set,view={s:1,x:0,y:0},fileName='',demo=true,ctx={};
+const tieTxt=S=>S.tie&&S.ts?tieName(S)+'@'+f(S.ts,0):'';
+const val=c=>{if(srcv==='psh'){const S=c.sec,a=S.circ?[2]:[S.t2,S.t3].filter(Boolean);return S.tie&&S.ts&&a.length?Math.min(...a)*S.tie*1000/S.ts:null}if(srcv==='shr'){const w=shr(c);return w?.os?1e9:w?.g?.req}if(srcv!=='des'||!T)return c.sec.rho;if(c.sec.sz)return undefined;const d=T.map.get(c);return d?.rho??(d?.dc!=null?c.sec.rho:undefined)};
+const txt=(c,u)=>{if(srcv==='psh')return tieTxt(c.sec)||'–';if(srcv==='shr'){const w=shr(c);return!w?'–':w.os?'O/S':f(w.g.req,0)}const v=val(c);return v==null?(bin(c)===5?'O/S':'–'):f(v)+(u?'%':'')};
+const bin=c=>{if(isS()){const w=shr(c);if(!w)return 6;if(w.os)return 3;const q=w.g.ratio;return q==null?6:q<=.5?0:q<=.8?1:q<=1.0005?2:3}if(srcv==='des'&&!c.sec.sz&&T?.map.get(c)?.os&&val(c)==null)return 5;const r=val(c);return r==null?6:r<.9995?0:r<2?1:r<3?2:r<=4?3:r<=8.0005?4:5};
+
+/* ---------- ผัง ---------- */
+const svg=$('svg');
+function bounds(){let a=[1e18,1e18,-1e18,-1e18];for(const c of M.all)a=[Math.min(a[0],c.x),Math.min(a[1],c.y),Math.max(a[2],c.x),Math.max(a[3],c.y)];return a}
+function fit(){const w=svg.clientWidth,h=svg.clientHeight,b=bounds(),px=Math.min(90,w*.14),W=Math.max(b[2]-b[0],2000),H=Math.max(b[3]-b[1],2000);
+  view.s=Math.min((w-2*px)/W,(h-120)/H);view.x=w/2-(b[0]+b[2])/2*view.s;view.y=h/2+14+(b[1]+b[3])/2*view.s;draw()}
+const X=x=>view.x+x*view.s,Y=y=>view.y-y*view.s;
+function gap(cs){const d=cs.map((c,i)=>{let m=1e9;cs.forEach((q,j)=>{if(i!==j)m=Math.min(m,Math.hypot(c.x-q.x,c.y-q.y))});return m}).sort((a,b)=>a-b);return d[d.length>>1]??1e9}
+const TC={10:'var(--pick)',11:'var(--ink)',13:'var(--sh)',14:'var(--ink)',15:'var(--dm)'};
+const TL=t=>t===15?'D':t<12?'R':'S',szT=S=>S.k==='C'?'Ø'+f(S.D,0):S.k?f(S.B,0)+'×'+f(S.D,0):'';
+const pass=c=>{const has=tags(c);const a=[...filt],b=a.filter(x=>x<10),t=a.filter(x=>x>9);return(!b.length||b.includes(bin(c)))&&(!t.length||t.some(x=>has.includes(x)))};
+function draw(){
+  if(!M)return;const w=svg.clientWidth,h=svg.clientHeight,o=[],ln=(a,b,c,d,s,e='')=>`<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" stroke="${s}" ${e}/>`;
+  const G=[[],[]];M.grids.forEach(g=>G[g.v?0:1].push(g));
+  for(const g of G[0])o.push(ln(X(g.c),30,X(g.c),h,'var(--line)','stroke-dasharray="9 4 2 4"'));
+  for(const g of G[1])o.push(ln(30,Y(g.c),w,Y(g.c),'var(--line)','stroke-dasharray="9 4 2 4"'));
+  for(const g of M.gg)o.push(ln(X(g.p[0]),Y(g.p[1]),X(g.q[0]),Y(g.q[1]),'var(--line)','stroke-dasharray="9 4 2 4"'));
+  for(const [p,q] of cur.beams)o.push(ln(X(p[0]),Y(p[1]),X(q[0]),Y(q[1]),'var(--line)','stroke-width="3"'));
+  for(const [p,q] of cur.walls)o.push(ln(X(p[0]),Y(p[1]),X(q[0]),Y(q[1]),'var(--mute)','stroke-width="5"'));
+  cur.gap??=gap(cur.cols);const sp=cur.gap*view.s,big=sp>62,mid=sp>38;
+  for(const c of cur.cols){const x=X(c.x),y=Y(c.y);if(x<-60||y<-60||x>w+60||y>h+60)continue;
+    const b=bin(c),dim=!pass(c),S=c.sec,k=Math.max(view.s,Math.min(16,Math.max(8,sp*.4))/Math.min(S.D||500,S.B||500));
+    const W=Math.min((S.D||500)*k,Math.max((S.D||500)*view.s,sp*.8,10)),H=Math.min((S.B||500)*k,Math.max((S.B||500)*view.s,sp*.8,10)),r=Math.max(W,H)/2,on=c===sel;
+    o.push(`<g opacity="${dim?.18:1}">`+(on?`<rect x="${x-r-15}" y="${y-r-15}" width="${2*r+30}" height="${2*r+30}" rx="4" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>`:'')+tags(c).filter(t=>t===10||t===13||t===15).map((t,i)=>t?`<circle cx="${x}" cy="${y}" r="${r+6+i*4}" fill="none" stroke="${TC[t]}" stroke-width="3"/>`:'').join('')+
+     (S.k==='C'?`<circle cx="${x}" cy="${y}" r="${W/2}" fill="${BN()[b][1]}" stroke="var(--ink)"/>`:`<rect x="${x-W/2}" y="${y-H/2}" width="${W}" height="${H}" transform="rotate(${-c.ang} ${x} ${y})" fill="${BN()[b][1]}" stroke="var(--ink)"/>`));
+    tags(c).forEach(t=>{if(t===12)return;const R=mid?8:4.5,mx=x+(t===13||t===14?-1:1)*(W/2+(mid?5:2)),my=y+(t===15?1:-1)*(H/2+(mid?5:2));
+      o.push(`<circle cx="${mx}" cy="${my}" r="${R}" fill="${TC[t]}" stroke="var(--bg)" stroke-width="1.5"/>`+(mid?`<text x="${mx}" y="${my+4}" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--bg)">${TL(t)}</text>`:''))});
+    const v=val(c),ty=y+(on?r+30:stat(c)===10?r+26:H/2+15);
+    if(mid)o.push(`<text x="${x}" y="${ty}" text-anchor="middle" font-size="13" font-weight="700" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${srcv==='psh'&&sp<78?esc(txt(c)).replace(/^.*@/,'@'):esc(txt(c))}</text>`);
+    if(big)o.push(`<text x="${x}" y="${ty+14}" text-anchor="middle" font-size="13" paint-order="stroke" stroke="var(--bg)" stroke-width="4" style="fill:var(--mute)">${esc(c.n)}</text>`);
+    o.push('</g>')}
+  const bub=(x,y,l)=>`<circle cx="${x}" cy="${y}" r="13" fill="var(--bg)" stroke="var(--ink)"/><text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="13" font-weight="600">${esc(l)}</text>`;
+  let last=-99;for(const g of G[0].sort((a,b)=>a.c-b.c)){const x=X(g.c);if(x<34||x>w-14||x-last<28)continue;last=x;o.push(bub(x,18,g.l))}
+  last=1e9;for(const g of G[1].sort((a,b)=>a.c-b.c)){const y=Y(g.c);if(y<46||y>h-14||last-y<28)continue;last=y;o.push(bub(18,y,g.l))}
+  for(const g of M.gg)o.push(bub(X(g.p[0]),Y(g.p[1]),g.l));
+  svg.innerHTML=o.join('')}
+let raf=0;const later=()=>{raf||=requestAnimationFrame(()=>{raf=0;draw()})};
+function zoom(k,x=svg.clientWidth/2,y=svg.clientHeight/2){const s=Math.min(2,Math.max(1e-4,view.s*k));k=s/view.s;view.x=x-(x-view.x)*k;view.y=y-(y-view.y)*k;view.s=s;later()}
+const ptr=new Map;let moved=0;
+const loc=e=>{const r=svg.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+svg.addEventListener('pointerdown',e=>{if(!ptr.size)moved=0;ptr.set(e.pointerId,loc(e));try{svg.setPointerCapture(e.pointerId)}catch{}});
+svg.addEventListener('pointermove',e=>{const p=loc(e),a=ptr.get(e.pointerId);if(!a){svg.style.cursor=near(p)?'pointer':'grab';return}
+  if(ptr.size===1){const d=[p[0]-a[0],p[1]-a[1]];moved+=Math.hypot(...d);if(moved<6)return;view.x+=d[0];view.y+=d[1];later()}
+  else{const b=[...ptr].find(q=>q[0]!==e.pointerId)[1],d0=Math.hypot(a[0]-b[0],a[1]-b[1]),d1=Math.hypot(p[0]-b[0],p[1]-b[1]);moved=99;if(d0>5)zoom(d1/d0,(p[0]+b[0])/2,(p[1]+b[1])/2)}
+  ptr.set(e.pointerId,p)});
+svg.addEventListener('pointerup',e=>{const p=loc(e);ptr.delete(e.pointerId);if(moved<6){const c=near(p);if(c)pick(c,true)}});
+svg.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+svg.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),...loc(e))},{passive:false});
+function near(p){let b=null,d=24;for(const c of cur?.cols||[]){const q=Math.hypot(X(c.x)-p[0],Y(c.y)-p[1]);if(q<d){d=q;b=c}}return b}
+
+/* ---------- เหล็กที่ผู้ใช้ใส่เอง ---------- */
+let U={},K={},scope='one',flash='';
+const key=c=>[c.s.tw,c.s.n,c.n].join('|'),bA=d=>Math.PI*d*d/4,store=()=>'colrebar:'+fileName;
+const LB=[12,16,20,25,28,32,36,40],TB=[[6,'RB6'],[9,'RB9'],[10,'DB10'],[12,'DB12'],[16,'DB16']];
+/* เกรดเหล็กยืนต่ำลง ต้องใช้เหล็กเพิ่มตามสัดส่วน fy ถ้าสูงขึ้นไม่ลดให้ ต้องให้ ETABS คำนวณใหม่ */
+const mfac=S=>S.mfy0&&S.mfy?Math.max(1,S.mfy0/S.mfy):1,mgT=S=>S.mg||S.mmat?' '+(S.mg||S.mmat):'';
+const tgOf=(S,o)=>o.td<10?'SR24':o.tg&&o.tg!=='SR24'?o.tg:S.tg&&S.tg!=='SR24'?S.tg:'SD40';
+function withBars(S,o){const R=S.k==='R',q={...S,user:1,why:'',cbar:undefined,cdb:undefined,circ:S.k==='C'?1:undefined,db:o.db,bar:'DB'+o.db,cover:S.cover||40,spiral:false,tie:bA(o.td),ts:o.ts,t2:o.l2,t3:o.l3,tg:tgOf(S,o),tg0:S.tg,fy0:S.tfy};q.tfy=q.tg===S.tg?S.tfy:FYG[q.tg];q.mg=o.mg||S.mg;q.mg0=S.mg;q.mfy0=S.mfy;q.mfy=o.mg&&o.mg!==S.mg?FYG[o.mg]:S.mfy;
+  if(o.D||o.B){q.D=o.D||S.D;q.B=S.k==='C'?q.D:o.B||S.B;q.Ag=S.k==='C'?Math.PI*q.D*q.D/4:q.D*q.B;q.sz=!near1(q.D,S.D)||!near1(q.B,S.B)}
+  const b=q.bn=o.b||1;q.bp=R&&b>1&&o.bp==='cor'?'cor':'all';
+  if(R){q.n2=o.n2;q.n3=o.n3}q.pos=R?2*(o.n2+o.n3)-4:o.n;q.n=q.bp==='cor'?q.pos-4+4*b:q.pos*b;
+  q.As=q.n*bA(o.db);q.rho=q.As/S.Ag*100;return q}
+const near1=(a,b,t=.6)=>Math.abs((a||0)-(b||0))<=t;
+const same=(S,o)=>!(o.D&&!near1(o.D,S.D))&&!(o.B&&!near1(o.B,S.B))&&S.n&&!S.cbar&&(!o.mg||o.mg===S.mg)&&(o.b||1)===1&&near1(S.db,o.db)&&(S.k==='R'?S.n2===o.n2&&S.n3===o.n3:S.n===o.n)&&near1(S.tie&&Math.sqrt(4*S.tie/Math.PI),o.td)&&near1(S.ts,o.ts)&&(!S.tg||S.tg===tgOf(S,o))&&(S.k==='C'||near1(S.t2,o.l2,0)&&near1(S.t3,o.l3,0));
+const sig=S=>[S.name,S.k,f(S.D,0),f(S.B,0),barTxt(S),S.n2,S.n3,f(S.tie,0),f(S.ts,0),S.t2,S.t3].join('|');
+/* 10 = แก้เหล็ก, 11 = ยืนยันเหล็กเดิม, 12 = ยังไม่ได้ดู */
+const sgR=S=>[S.name,S.k,f(S.D,0),f(S.B,0),barTxt(S),S.n2,S.n3].join('|'),sgS=S=>[S.name,f(S.tie,0),f(S.ts,0),S.t2,S.t3].join('|');
+const okR=c=>U[key(c)]?!edR(c):!!c.sec.n&&K[key(c)]?.r===sgR(c.sec),okS=c=>U[key(c)]?!edS(c):!!c.sec.tie&&K[key(c)]?.s===sgS(c.sec);
+const stat=c=>U[key(c)]?10:okR(c)&&(okS(c)||!c.sec.tie)?11:12;
+const edR=c=>{const o=U[key(c)],S=c.sec0||c.sec;return!!o&&!(S.n&&!S.cbar&&(!o.mg||o.mg===S.mg)&&(o.b||1)===1&&near1(S.db,o.db)&&(S.k==='R'?S.n2===o.n2&&S.n3===o.n3:S.n===o.n))};
+const edS=c=>{const o=U[key(c)],S=c.sec0||c.sec;return!!o&&!(S.tie&&near1(Math.sqrt(4*S.tie/Math.PI),o.td)&&near1(S.ts,o.ts)&&(!S.tg||S.tg===tgOf(S,o))&&(S.k==='C'||near1(S.t2,o.l2,0)&&near1(S.t3,o.l3,0)))};
+/* 10 rebar edited, 11 rebar original, 13 shear edited, 14 shear original, 12 ยังตรวจไม่ครบ */
+const tags=c=>[...(edR(c)?[10]:okR(c)?[11]:[]),...(edS(c)?[13]:okS(c)?[14]:[]),...(c.sec.sz?[15]:[]),...(stat(c)===12?[12]:[])];
+function setU(c,o){c.sec0??=c.sec;delete K[key(c)];if(o&&same(c.sec0,o)){delete U[key(c)];c.sec=c.sec0;K[key(c)]={r:sgR(c.sec),s:sgS(c.sec)}}else if(o){U[key(c)]=o;c.sec=withBars(c.sec0,o)}else{delete U[key(c)];c.sec=c.sec0}}
+const snap=()=>JSON.stringify({U,K});
+let undoS=[],redoS=[],last='',filed='';
+function persist(){if(demo)return;try{localStorage.setItem(store(),JSON.stringify({v:2,U,K}))}catch{}}
+/* เรียกหลังแก้ทุกครั้ง: เก็บประวัติแล้วบันทึกในเบราว์เซอร์ */
+function save(){const n=snap();if(n!==last){undoS.push(last);if(undoS.length>100)undoS.shift();redoS=[];last=n}persist()}
+function setState(j){const o=JSON.parse(j);U=o.U||{};K=o.K||{};for(const c of M.all){const q=U[key(c)];c.sec0??=c.sec;try{c.sec=q?withBars(c.sec0,q):c.sec0}catch{delete U[key(c)];c.sec=c.sec0}}}
+function step(a,b){if(!a.length)return;const old=JSON.parse(last),n=a.pop();b.push(last);setState(n);last=n;persist();const now=JSON.parse(n),
+  ch=M.all.filter(c=>{const k=key(c);return JSON.stringify([old.U[k],old.K[k]])!==JSON.stringify([now.U[k],now.K[k]])});
+  flash='';if(ch.length&&!ch.includes(sel)){sel=ch.find(c=>c.s===cur)||ch[0];cur=sel.s}render()}
+const undo=()=>step(undoS,redoS),redo=()=>step(redoS,undoS);
+/* ไฟล์งานอาจมาจากคนอื่น จึงรับเฉพาะค่าที่รู้จัก */
+function cleanU(u){const o={};for(const k of['n','n2','n3','b','db','td','ts','l2','l3','D','B'])if(u?.[k]!=null){const v=+u[k];if(!(v>0&&v<1e5))return null;o[k]=v}
+  if(!TB.some(t=>t[0]===o.td)||!(o.db>0)||!(o.ts>0))return null;if(u.bp==='cor'||u.bp==='all')o.bp=u.bp;for(const k of['tg','mg'])if(u[k]in FYG)o[k]=u[k];return o}
+function pack(){const rows=[],t=x=>{if(!x)return null;let i=rows.indexOf(x.rows);if(i<0)i=rows.push(x.rows)-1;const{map,rows:_,...o}=x;return{...o,rows:i}};
+  const d={app:'etabs-column-rebar',v:1,fileName,enc:M.enc,text:M.text,U,K,view:{src:srcv,story:M.st.indexOf(cur),col:sel?.n}};if(!demo){d.T=t(T);d.V=t(V);d.rows=rows}return JSON.stringify(d)}
+function unpack(d){if(d?.app!=='etabs-column-rebar'||typeof d.text!=='string')throw Error('ไฟล์นี้ไม่ใช่ไฟล์งานของ ETABS Column Rebar');if((+d.v||1)>1)throw Error('ไฟล์งานนี้มาจากแอพเวอร์ชันใหม่กว่า ให้อัปเดตแอพก่อน');
+  enc=['utf-8','utf-8-bom','utf-16le','windows-874'].includes(d.enc)?d.enc:'utf-8';load(d.text,String(d.fileName||'project.e2k'));
+  const u={},k={},own=new Set(M.all.filter(c=>(c.sec0||c.sec).Ag).map(key));for(const x in d.U||{}){const o=own.has(x)&&cleanU(d.U[x]);if(o)u[x]=o}
+  for(const x in d.K||{})if(typeof d.K[x]==='object'&&d.K[x]){const v=d.K[x];k[x]={...(v.r?{r:String(v.r)}:{}),...(v.s?{s:String(v.s)}:{})}}
+  setState(JSON.stringify({U:u,K:k}));save();
+  const tb=x=>x&&Array.isArray(d.rows?.[x.rows])&&Array.isArray(x.head)&&Array.isArray(x.h)?{...x,rows:d.rows[x.rows].filter(Array.isArray),h:x.h.map(String)}:null;
+  try{const t=tb(d.T);if(t){if(!(t.unit in UN))delete t.unit;T=t;applyTable()}}catch{T=null}try{const t=tb(d.V);if(t){if(!(t.unit in VU))delete t.unit;V=t;applyShear()}}catch{V=null}
+  const w=d.view||{};if(['e2k','psh'].includes(w.src)||(w.src==='des'&&T)||(w.src==='shr'&&V))srcv=w.src;cur=M.st[w.story]||cur;sel=cur.cols.find(c=>c.n===w.col)||top1(cur);filed=last;render();fit()}
+function restore(){U={};K={};if(demo)return;try{const j=JSON.parse(localStorage.getItem(store())||'{}'),o=j.v===2?j.U:j,k=j.v===2?j.K:{};
+  for(const c of M.all){const q=o[key(c)];if(q&&c.sec.Ag&&(c.sec.k==='R'?q.n2&&q.n3:q.n)){c.sec0=c.sec;U[key(c)]=q;c.sec=withBars(c.sec0,q)}else if(k[key(c)]){const v=k[key(c)];K[key(c)]=typeof v==='string'?(v===sig(c.sec)?{r:sgR(c.sec),s:sgS(c.sec)}:{r:'-',s:'-'}):v}}}catch{}}
+/* ระยะช่องว่างระหว่างเหล็ก ACI 318 ข้อ 25.2.3 และเหล็กมัดข้อ 25.6 */
+function clear(S){if(!S.n||S.k==='L')return null;const b=S.bn||1,db=S.db,deq=db*Math.sqrt(b),w=b>1?2*db:db,dt=S.tie?Math.sqrt(4*S.tie/Math.PI):0,i=(S.cover||40)+dt,mn=Math.max(40,1.5*deq,1.5*(S.cdb||0));
+  const face=(L,fw,lab,n)=>{const g=m=>(L-2*i-2*Math.max(w,S.cdb||0)-(m-2)*fw)/(m-1);let mx=1;while(mx<200&&g(mx+1)>=mn)mx++;return{lab,n,cl:g(n),mx}};
+  let F;if(S.k==='C'){const g=m=>2*(S.D/2-i-w/2)*Math.sin(Math.PI/m)-w;let mx=1;while(mx<300&&g(mx+1)>=mn)mx++;F=[{lab:'perimeter',n:S.pos||S.n,cl:g(S.pos||S.n),mx}]}
+  else if(S.n2){const fw=S.bp==='cor'?db:w;F=[face(S.D,fw,'side D',S.n2),face(S.B,fw,'side B',S.n3)]}else return null;
+  return{F,mn,deq,b,ok:F.every(x=>x.cl>=mn-.5)}}
+function scopeOf(c){const S=c.sec0||c.sec,ok=q=>(q.sec0||q.sec).k===S.k&&(q.sec0||q.sec).Ag;
+  return{one:[c],col:M.all.filter(q=>q.s.tw===c.s.tw&&q.n===c.n&&ok(q)),flr:c.s.cols.filter(q=>q.sec.name===S.name),sec:M.all.filter(q=>q.sec.name===S.name)}}
+/* ตรวจเหล็กที่ใส่ เทียบกับค่าที่ต้องการ */
+function assess(c,S){const o=[],add=(n,ok,t)=>o.push({n,ok,t}),d=S.sz?null:T?.map.get(c),old=c.sec;c.sec=S;const w=shr(c);c.sec=old;
+  if(S.sz)add('Size',null,`${szT(c.sec0||old)} → ${szT(S)} · ค่า Required เดิมใช้กับขนาดใหม่ไม่ได้ ต้องรัน ETABS ใหม่`);
+  const lo=c.s.below?.cols.find(q=>q.n===c.n)?.sec;if(lo&&S.k&&lo.k===S.k&&(S.D>lo.D+.6||S.B>lo.B+.6))add('Size vs storey below',null,`${szT(S)} ใหญ่กว่าชั้นล่าง ${szT(lo)}`);
+  if(S.n){const r0=d?.rho,mf=mfac(S),rq=r0==null?r0:r0*mf,up=S.mfy0&&S.mfy>S.mfy0*1.01,t=`Provided ${f(S.rho)}% (${f(S.As/100,1)} cm²)`;
+    if(d?.os)add('Main bars',false,t+' · ETABS: O/S');
+    else if(rq!=null)add('Main bars',S.rho>=rq-.005,`${t} · Required ${f(rq)}% (${f(rq*S.Ag/1e4,1)} cm²)${mf>1.01?` for ${S.mg}, approx. (ETABS ${f(r0)}% for ${S.mg0||'fy '+f(S.mfy0,0)})`:up?` for ${S.mg0||'fy '+f(S.mfy0,0)}, not reduced for ${S.mg}`:''}`);
+    else add('Main bars',null,t+' · Required –');
+    add('Ratio 1–8%',S.rho>=.9995&&S.rho<=8.0005,S.rho>4?'Over 4%, check lap zone':'ACI 318 10.6.1.1');
+    const dt=S.tie?Math.sqrt(4*S.tie/Math.PI):0,g=clear(S);
+    if(g){for(const x of g.F){const lap=x.cl-S.db;add('Clear spacing '+x.lab,x.cl>=g.mn-.5,`${f(x.cl,0)} mm · Min ${f(g.mn,0)} mm · Max ${x.mx} positions${x.cl>=g.mn-.5&&lap<g.mn-.5?` · At laps ≈ ${f(lap,0)} mm, stagger laps`:''}`)}
+      if(S.k==='R'&&S.t2&&S.t3)for(const [x,L] of[[g.F[0],S.t3],[g.F[1],S.t2]]){const need=x.cl>150?x.n:Math.floor(x.n/2)+1;add('Bar support '+x.lab,L>=need,`${L} legs · Min ${need} legs (25.7.2.3)`)}
+      if(g.b>1){add('Bundle',dt>=11.5,`${g.b} bars, equivalent Ø${f(g.deq,0)} mm · Min tie DB12 (25.7.2.2)${g.b>2?` · Development and lap +${g.b===3?20:33}%`:''}`);
+        const cv=(S.cover||40)+dt,mc=Math.min(50,g.deq);add('Bundle cover',cv>=mc-.5,`${f(cv,0)} mm to main bar · Min ${f(mc,0)} mm`)}}}
+  if(w?.os)add('As shear',false,'ETABS แจ้ง O/S หน้าตัดรับแรงเฉือนไม่พอ เพิ่มปลอกอย่างเดียวไม่ผ่าน');
+  else for(const q of w?.d||[])add('As shear '+q.n.slice(-2),q.pv?q.ratio<=1.0005:null,`${q.pv?`Provided ${f(q.pv,0)} · `:''}Required ${f(q.eq,0)} mm²/m${Math.abs(q.eq-q.req)>.5?` for ${S.tg} (ETABS ${f(q.req,0)} for ${S.tg0||'fy '+f(S.fy0,0)})`:''}${q.s?` · Max spacing ${f(q.s,0)} mm`:''}`);
+  if(!w&&S.tie&&S.ts)for(const [n,L] of[['V2',S.circ?2:S.t2],['V3',S.circ?2:S.t3]])if(L)add('As shear '+n,null,`Provided ${f(L*S.tie*1000/S.ts,0)} mm²/m · Required –`);
+  if(S.n&&S.tie&&S.ts&&!S.spiral){const mx=Math.min(16*S.db,48*Math.sqrt(4*S.tie/Math.PI),S.D,S.B);add('Tie spacing',S.ts<=mx+.5,`${f(S.ts,0)} mm · Max ${f(mx,0)} mm (ACI 318 25.7.2.1, non-seismic)`)}
+  return o.map(x=>`<div class="ck"><span>${x.n}</span><span class="${x.ok==null?'':x.ok?'ok':'ng'}">${x.ok==null?'–':x.ok?'OK':'NG'}</span><small>${x.t}</small></div>`).join('')}
+function form(c){const S=c.sec;if(!S.Ag)return'<p class="warn">แอพไม่รู้ขนาดหน้าตัดนี้ จึงใส่เหล็กเองไม่ได้</p>';
+  const near=(L,v)=>L.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a),num=(id,l,v,mn,mx)=>`<label>${l}<input id="${id}" type="number" inputmode="numeric" min="${mn}" max="${mx}" step="1" required value="${v}"></label>`,
+   db=near(LB,S.db||25),td=near(TB.map(t=>t[0]),S.tie?Math.sqrt(4*S.tie/Math.PI):10),m=S.bn||1;
+  return`<form class="in" id="bars">${S.k==='L'?'':`<b>Column size</b><div class="g">${S.k==='C'?num('i-D','Ø, mm',Math.round(S.D),100,5000):num('i-B','B, mm (axis 3)',Math.round(S.B),100,5000)+num('i-D','D, mm (axis 2)',Math.round(S.D),100,5000)}</div>`}<b>Main bars</b><div class="g">${S.k==='R'?num('i-n2','Bars on side D',S.n2||4,2,40)+num('i-n3','Bars on side B',S.n3||4,2,40):num('i-n','No. of bars',S.pos||S.n||8,4,80)}<label>Size<select id="i-db">${LB.map(d=>`<option value="${d}" ${d===db?'selected':''}>DB${d}</option>`).join('')}</select></label><label>Bar grade<select id="i-mg">${S.mg==='SD40'||S.mg==='SD50'?'':`<option value="" selected>${esc(S.mg||S.mmat||'As model')}</option>`}${['SD40','SD50'].map(g=>`<option ${g===S.mg?'selected':''}>${g}</option>`).join('')}</select></label><label>Bundle<select id="i-b">${[1,2,3,4].map(d=>`<option value="${d}" ${d===m?'selected':''}>${d===1?'None':d+' bars'}</option>`).join('')}</select></label>${S.k==='R'?`<label>Bundle at<select id="i-bp"><option value="cor" ${S.bp!=='all'||m===1?'selected':''}>Corners only</option><option value="all" ${S.bp==='all'&&m>1?'selected':''}>All positions</option></select></label>`:''}</div><p class="hint" id="i-hint"></p>
+<b>Ties</b><div class="g"><label>Size<select id="i-td">${TB.map(([d,n])=>`<option value="${d}" ${d===td?'selected':''}>${n}</option>`).join('')}</select></label>${S.k==='C'?'':num('i-l2','Legs ∥ D (V2)',S.t2||2,2,20)+num('i-l3','Legs ∥ B (V3)',S.t3||2,2,20)}${num('i-ts','Spacing, mm',S.ts?Math.round(S.ts):150,25,600)}<label>Tie grade<select id="i-tg">${Object.keys(FYG).map(g=>`<option ${g===(td<10?'SR24':S.tg&&S.tg!=='SR24'?S.tg:'SD40')?'selected':''}>${g}</option>`).join('')}</select></label></div>
+<div class="go"><button class="y" id="i-go" type="submit">Confirm</button><button type="button" id="i-rs">Reset</button></div></form>`}
+const lg=S=>tieTxt(S)?tieTxt(S)+(S.tg?' '+S.tg:'')+(S.k==='C'?'':` (${S.t2||'–'}×${S.t3||'–'} legs)`):'–';
+function review(c){const S=c.sec,t=stat(c),n=scopeOf(c),s0=c.sec0||S,bt=q=>esc(barTxt(q))+(q.tie&&q.ts?` + ${TB.find(x=>near1(x[0],Math.sqrt(4*q.tie/Math.PI)))?.[1]||'Ø'+f(Math.sqrt(4*q.tie/Math.PI),0)}@${f(q.ts,0)}`:'');
+  return`<label class="sc">Apply to<select id="i-sc">${[['one','This storey only'],['col',`Column ${c.n}, all storeys`],['flr',`Section ${s0.name}, this storey`],['sec',`Section ${s0.name}, all storeys`]].map(([k,x])=>`<option value="${k}" ${k===scope?'selected':''}>${esc(x)} (${n[k].length})</option>`).join('')}</select></label>
+${flash?`<p class="warn">${esc(flash)}</p>`:''}${t===10?`<p class="warn">${[S.sz&&`<b class="D">Size</b> ${szT(s0)} → ${szT(S)}`,edR(c)&&`<b class="R">Rebar</b> ${esc(s0.n?barTxt(s0)+mgT(s0):'–')} → ${esc(barTxt(S)+mgT(S))}`||`<b>Rebar</b> ${esc(barTxt(S)+mgT(S))} (original)`,edS(c)&&`<b class="S">Shear</b> ${lg(s0)} → ${lg(S)}`||`<b>Shear</b> ${lg(S)} (original)`].join('<br>')}</p>`:(()=>{const ng=/class="ng"/.test(assess(c,S)),k=K[key(c)],box=(id,on,t,x)=>`<label class="cf"><input type="checkbox" id="${id}" ${on?'checked':''}><span>${t}<small>${x}</small></span></label>`;
+    return(S.n?box('i-okr',okR(c),'Keep original rebar',esc(barTxt(S)+mgT(S))):'')+(S.tie?box('i-oks',okS(c),'Keep original shear',lg(S)):'')+(ng?'<p class="hint ng">NG, see checks below</p>':'')+(k&&(k.r&&!okR(c)||k.s&&!okS(c))?'<p class="warn">เหล็กใน .e2k เปลี่ยนไปจากตอนที่ติ๊กไว้ ต้องติ๊กใหม่</p>':'')})()}`}
+function readBars(S0){const k=S0.k,v=i=>+$(i)?.value,o={b:v('i-b'),db:v('i-db'),td:v('i-td'),ts:v('i-ts')};
+  if(k==='R'){o.n2=v('i-n2');o.n3=v('i-n3')}else o.n=v('i-n');if(k!=='C'){o.l2=v('i-l2');o.l3=v('i-l3')}
+  if(!Object.values(o).every(x=>x>0)||!$('bars').checkValidity())return null;if(k==='R')o.bp=$('i-bp').value;o.tg=$('i-tg').value;o.mg=$('i-mg').value;for(const a of['D','B']){const x=$('i-'+a)&&v('i-'+a);if(x&&!near1(x,S0[a]))o[a]=x}return o}
+function wire(c){const S0=c.sec0||c.sec,F=$('bars');
+  if($('i-sc'))$('i-sc').onchange=e=>{scope=e.target.value};
+  for(const [id,p,sg,has] of[['i-okr','r',sgR,S=>S.n],['i-oks','s',sgS,S=>S.tie]])if($(id))$(id).onchange=e=>{let n=0;
+    for(const q of scopeOf(c)[scope]){const k=key(q);if(U[k]||!has(q.sec)){n++;continue}const v={...K[k]};if(e.target.checked)v[p]=sg(q.sec);else delete v[p];if(v.r||v.s)K[k]=v;else delete K[k]}
+    flash=n?`ข้าม ${n} ท่อนที่ Edited แล้วหรือไม่มีข้อมูลเหล็ก`:'';save();render();$(id)?.focus({preventScroll:true})};
+  if(!F)return;
+  const upd=live=>{const G=$('i-tg'),rb=+$('i-td').value<10;G.disabled=rb;if(rb)G.value='SR24';else if(G.value==='SR24')G.value=S0.tg&&S0.tg!=='SR24'?S0.tg:'SD40';G.options[0].hidden=G.options[0].disabled=!rb;const o=readBars(S0),S=o&&withBars(S0,o),g=S&&clear(S);if($('i-bp'))$('i-bp').disabled=+$('i-b').value<2;
+    $('i-go').disabled=!S||(g&&!g.ok);$('i-go').textContent=g&&!g.ok?'Bars too close':'Confirm';
+    $('i-hint').innerHTML=g?`${g.F.map(x=>`<span class="${x.cl>=g.mn-.5?'':'ng'}">Clear ${x.lab} ${f(x.cl,0)} mm (max ${x.mx})</span>`).join(' · ')}<br>Total ${S.n} bars, ${f(S.rho)}% · Min clear ${f(g.mn,0)} mm`:'';
+    if(live){$('chk').innerHTML=S?assess(c,S):'<p class="warn">กรอกตัวเลขให้ครบทุกช่อง</p>';if(S)$('pv').innerHTML=section(S);$('chh').textContent='Checks (not saved)'}};
+  upd();F.oninput=()=>upd(1);
+  F.onsubmit=e=>{e.preventDefault();const o=readBars(S0);if(!o)return;let n=0;
+    /* ขนาดเสาใช้กับท่อนอื่นเฉพาะเมื่อเพิ่งแก้ขนาดในฟอร์มครั้งนี้ */
+    const to={D:o.D||S0.D,B:o.B||S0.B},moved=!near1(to.D,c.sec.D)||(S0.k==='R'&&!near1(to.B,c.sec.B));
+    for(const q of scopeOf(c)[scope]){const q0=q.sec0||q.sec,z=moved||q===c?to:q.sec,x={...o};for(const a of['D','B']){delete x[a];if(S0.k!=='L'&&(a==='D'||S0.k==='R')&&!near1(z[a],q0[a]))x[a]=z[a]}
+      const g=clear(withBars(q0,x));if(g&&!g.ok){n++;continue}setU(q,x)}flash=n?`ข้าม ${n} ท่อน เพราะเหล็กจะชิดเกินมาตรฐานในหน้าตัดนั้น`:'';save();render()};
+  $('i-rs').onclick=()=>{for(const q of scopeOf(c)[scope])setU(q,null);flash='';save();render()}}
+
+/* ---------- แผงรายละเอียด ---------- */
+const tieName=S=>{const d=Math.sqrt(4*S.tie/Math.PI);return TB.find(x=>near1(x[0],d))?.[1]||'Ø'+f(d,0)};
+/* เลือกตำแหน่งเหล็กที่ขาปลอกเสริมจะเกี่ยว กระจายให้ห่างเท่า ๆ กัน */
+const legAt=(n,L)=>{const m=Math.min(Math.max(0,(L||2)-2),n-2);return[...Array(Math.max(0,m))].map((_,j)=>Math.round((j+1)*(n-1)/(m+1)))};
+function section(S){
+  if(!S.k||S.k==='L')return'';
+  const W=350,k=Math.min(250/S.D,262/S.B),w=S.D*k,h=S.B*k,cx=W/2+12,cy=6+w/2,H=w+34,o=[],ds=S.tie?Math.sqrt(4*S.tie/Math.PI):0,z=Math.SQRT1_2,n1=v=>v.toFixed(2);let cap='';
+  o.push(S.k==='C'?`<circle cx="${cx}" cy="${cy}" r="${w/2}" fill="var(--soft)" stroke="var(--ink)" stroke-width="2"/>`:`<rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" fill="var(--soft)" stroke="var(--ink)" stroke-width="2"/>`);
+  if(S.n){
+    const i=(S.cover||40)*k,tw=ds?Math.max(2,ds*k):1.2,q=i+tw,R0=Math.max(2.6,S.db/2*k),Rc=Math.max(2.6,(S.cdb||S.db)/2*k),b=S.bn||1,fb=S.bp==='cor'?1:b,e=Math.min(Math.max(6*ds,75)*k,.24*Math.min(w,h)),
+      dot=(x,y,R=R0)=>o.push(`<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(R)}" fill="var(--pick)" stroke="var(--soft)" stroke-width=".7"/>`),
+      tie=(d,c)=>o.push(`<path d="${d}" fill="none" stroke="var(${c})" stroke-width="${n1(tw)}" stroke-linecap="round" stroke-linejoin="round"/>`),
+      put=(x,y,nx,ny,n)=>{const tx=-ny,ty=nx,P=(a,t)=>dot(x+nx*a*R0+tx*t*R0,y+ny*a*R0+ty*t*R0);if(n<2)return P(1,0);P(1,-1);P(1,1);if(n===3)P(1+Math.sqrt(3),0);if(n===4){P(3,-1);P(3,1)}};
+    if(S.circ){
+      const R=Math.min(w,h)/2,Rt=R-i-tw/2,N=S.pos||S.n,r=R0+tw/2,B=cy-R+q+R0,g=b>1?R0:0;
+      o.push(`<circle cx="${cx}" cy="${cy}" r="${Rt}" fill="none" stroke="var(--tie)" stroke-width="${n1(tw)}"/>`);
+      if(ds&&b<3&&!S.spiral)for(const m of[1,-1])tie(`M${n1(cx+m*g)} ${n1(B-r)}A${n1(r)} ${n1(r)} 0 0 ${m>0?1:0} ${n1(cx+m*(g+r*z))} ${n1(B+r*z)}l${n1(-m*e*z)} ${n1(e*z)}`,'--tie');
+      for(let j=0;j<N;j++){const a=j/N*2*Math.PI-Math.PI/2;put(cx+(R-q)*Math.cos(a),cy+(R-q)*Math.sin(a),-Math.cos(a),-Math.sin(a),b)}
+      if(ds)cap=`<span><i class="h"></i>${S.spiral?'Spiral':'Circular tie'} ${tieName(S)}${S.ts?'@'+f(S.ts,0):''}${S.tg?' '+S.tg:''}</span>`}
+    else{
+      const x0=cx-w/2+q,x1=cx+w/2-q,y0=cy-h/2+q,y1=cy+h/2-q,ed=b>1?2*R0:Rc,rc=b>1?R0:Rc,r=rc+tw/2,A=(x,y)=>`A${n1(r)} ${n1(r)} 0 0 1 ${n1(x)} ${n1(y)}`,L=(x,y)=>`L${n1(x)} ${n1(y)}`,
+        X=j=>x0+ed+(x1-x0-2*ed)*j/(S.n2-1),Y=j=>y0+ed+(y1-y0-2*ed)*j/(S.n3-1);
+      const l=x0+rc,t=y0+rc,R=x1-rc,D=y1-rc,bx=l+(b>1?2*R0:0),ay=t+(b>2?2*R0:0);
+      if(ds){
+        /* ขาปลอกเสริม: ปลายหนึ่ง 135° อีกปลาย 90° สลับปลายกัน */
+        const c1=fb>1?R0:0,rr=R0+tw/2,ct=(u,v0,v1,flip,swap)=>{const sw=(flip^swap)?1:0,P=(a,c)=>{if(flip)c=v0+v1-c;return swap?`${n1(c)} ${n1(a)}`:`${n1(a)} ${n1(c)}`},T=v0+R0,Q=v1-R0,ar=`A${n1(rr)} ${n1(rr)} 0 0 ${sw} `;
+          tie(`M${P(u+c1+rr*z+e*z,T-rr*z+e*z)}L${P(u+c1+rr*z,T-rr*z)}${ar}${P(u+c1,T-rr)}L${P(u-c1,T-rr)}${ar}${P(u-c1-rr,T)}L${P(u-c1-rr,Q)}${ar}${P(u-c1,Q+rr)}L${P(u+c1+Math.min(e,20),Q+rr)}`,'--leg')};
+        /* ปลอกรอบ: ปลายทั้งสองโอบเหล็กมุมซ้ายบน 135° แล้วเข้าแกนเสา */
+        tie(`M${n1(l-r*z+e*z)} ${n1(ay+r*z+e*z)}${L(l-r*z,ay+r*z)}${A(l-r,ay)}${L(l-r,t)}${A(l,t-r)}${L(R,t-r)}${A(R+r,t)}${L(R+r,D)}${A(R,D+r)}${L(l,D+r)}${A(l-r,D)}${L(l-r,t)}${A(l,t-r)}${L(bx,t-r)}${A(bx+r*z,t-r*z)}${L(bx+r*z+e*z,t-r*z+e*z)}`,'--tie');
+        const v=legAt(S.n2,S.t3),g=legAt(S.n3,S.t2);v.forEach((j,m)=>ct(X(j),y0,y1,m%2,0));g.forEach((j,m)=>ct(Y(j),x0,x1,m%2,1));
+        const ex=Math.max(0,(S.t3||2)-2-v.length)+Math.max(0,(S.t2||2)-2-g.length);
+        cap=`<span><i class="h"></i>Hoop ${tieName(S)}${S.ts?'@'+f(S.ts,0):''}${S.tg?' '+S.tg:''}</span>${v.length+g.length?`<span><i class="c"></i>Crossties ∥ D ${g.length}, ∥ B ${v.length}</span>`:''}${ex?`<span class="ng">ขาปลอกมากกว่าเหล็กที่เกี่ยวได้ ${ex} ขา จึงไม่ได้วาด</span>`:''}`}
+      else o.push(`<rect x="${x0-tw}" y="${y0-tw}" width="${x1-x0+2*tw}" height="${y1-y0+2*tw}" rx="4" fill="none" stroke="var(--mute)" stroke-dasharray="4 3"/>`);
+      for(const [x,sx] of[[x0,1],[x1,-1]])for(const [y,sy] of[[y0,1],[y1,-1]]){const P=(a,c)=>dot(x+sx*a*R0,y+sy*c*R0);if(b<2)dot(x+sx*Rc,y+sy*Rc,Rc);else{P(1,1);P(3,1);if(b>2)P(1,3);if(b>3)P(3,3)}}
+      for(let j=1;j<S.n2-1;j++){put(X(j),y0,0,1,fb);put(X(j),y1,0,-1,fb)}
+      for(let j=1;j<S.n3-1;j++){put(x0,Y(j),1,0,fb);put(x1,Y(j),-1,0,fb)}}}
+  /* วาดในระบบ D แนวนอน แล้วหมุนให้แกน 2 (D) ชี้ขึ้น แกน 3 ชี้ซ้าย เหมือน ETABS */
+  const G=o.splice(0).join(''),a=Math.min(34,.2*Math.min(w,h)+8);
+  o.push(`<g transform="rotate(90 ${cx} ${cy})">${G}</g>`);
+  o.push(`<g stroke="var(--ax)" fill="var(--ax)" stroke-width="2"><path d="M${cx} ${cy}V${cy-a}M${cx} ${cy}H${cx-a}" fill="none"/><path d="M${cx-4} ${cy-a+2}h8l-4-8zM${cx-a+2} ${cy-4}v8l-8-4z" stroke="none"/></g><text x="${cx+7}" y="${cy-a+3}" style="fill:var(--ax);font-weight:700">2</text><text x="${cx-a-2}" y="${cy-8}" style="fill:var(--ax);font-weight:700">3</text>`);
+  o.push(`<text x="${cx}" y="${cy+w/2+20}" text-anchor="middle">${S.k==='C'?'Ø ':'B = '}${f(S.k==='C'?S.D:S.B,0)} mm</text>`);
+  if(S.k==='R')o.push(`<text transform="translate(${cx-h/2-10} ${cy}) rotate(-90)" text-anchor="middle">D = ${f(S.D,0)} mm</text>`);
+  return`<svg id="sec" viewBox="0 0 ${W} ${n1(H)}" role="img" aria-label="หน้าตัดเสาพร้อมเหล็กยืนและเหล็กปลอก">${o.join('')}</svg>${cap?`<p class="cap">${cap}</p>`:''}`}
+function line3(q){if(!V)return'';const w=shr(q),T1=(y,t,c)=>`<text class="${c}" x="172" y="${q.my+y}">${t}</text>`;
+    const dir=w&&w.d.length>1?w.d.map(d=>d.n.slice(-2)+' '+f(d.req,0)).join(' / '):'';
+    if(srcv==='shr'){const p=T?.map.get(q)?.rho??q.sec.rho;return T1(16,dir,'m')+T1(33,p==null?'':'Main bars '+f(p)+'%','m')}
+    if(!w)return T1(16,q.sec.sz?'As shear req. rerun ETABS':'As shear req. –','s');if(w.os)return T1(16,'As shear req. O/S','s bad');
+    const k=w.g.ratio;return T1(16,`As shear req. ${f(w.g.req,0)} mm²/m`,'s'+(k>1.0005?' bad':''))+T1(33,[dir,k!=null?`${f(k*100,0)}% used`:''].filter(Boolean).join(' · '),'m')}
+/* วงบนท่อนเสาเฉพาะชั้นที่แก้หรือยืนยันแล้ว */
+const mark=(c,x,y)=>tags(c).filter(t=>t!==12).map((t,_,a)=>{const g=a.includes(15)?25:16,X=x+(t===15?0:t<12?g:-g),k=TC[t];return`<circle cx="${X}" cy="${y}" r="${g===25?11.5:14}" fill="var(--bg)" stroke="${k}" stroke-width="3.5"/><text x="${X}" y="${y+5.5}" text-anchor="middle" style="fill:${k};font-size:16px;font-weight:700">${TL(t)}</text>`}).join('');
+function elevation(stack){
+  const W=376,cx=128,top=stack[0].s,end=stack.at(-1).s,seg=[],o=[];
+  for(let s=top;s;s=s.below){seg.push({s,q:stack.find(c=>c.s===s),h:Math.max(1,s.h*M.u)});if(s===end)break}
+  const lo=Math.min(...seg.map(g=>g.h)),D=Math.max(...stack.map(c=>c.sec.D||0))||1;let y=26;
+  const lev=(y,n,z)=>o.push(`<line x1="8" y1="${y}" x2="${W-8}" y2="${y}" stroke="var(--mute)" stroke-dasharray="10 4 2 4"/><text x="8" y="${y-5}">${esc(n)}</text><text class="m" x="8" y="${y+15}">${z>=0?'+':'−'}${f(Math.abs(z)/1e3)} m</text>`);
+  for(const g of seg){const H=g.H=Math.min(180,(V?98:64)*g.h/lo),q=g.q;g.y=y;
+    if(q){const S=q.sec,w=Math.max(26,(S.D||D)/D*64),b=bin(q),v=val(q),on=q===sel,my=q.my=y+H/2;
+      const wr=srcv==='shr'&&shr(q),ds=srcv==='des'&&S.n&&(S.user||!S.design),t2=srcv==='psh'?(S.circ?'2 legs':S.t2?`Legs ∥D ${S.t2}, ∥B ${S.t3}`:''):srcv==='e2k'&&S.n?barTxt(S):ds?'Prov. '+barTxt(S)+' = '+f(S.rho)+'%':wr&&!wr.os&&wr.g.ratio!=null?f(wr.g.ratio*100,0)+'% of provided':'',t3=S.k==='R'?f(S.D,0)+'×'+f(S.B,0):S.k==='C'?'Ø'+f(S.D,0):S.name;
+      o.push(`<g data-i="${stack.indexOf(q)}" tabindex="0" role="button" aria-current="${on}" aria-label="${esc(g.s.n)} ${txt(q,1)}"><rect class="hit" x="0" y="${y}" width="${W}" height="${H}"/><rect x="${cx-w/2}" y="${y}" width="${w}" height="${H}" fill="${BN()[b][1]}" stroke="var(--ink)" stroke-width="${on?3.5:1.2}"/>${mark(q,cx,my)}<text class="p" x="172" y="${my+(V?-20:4)}">${txt(q,1)}${srcv==='shr'&&shr(q)&&!shr(q).os?'<tspan style="font-size:13px;font-weight:400"> mm²/m</tspan>':''}</text><text class="m${ds&&v!=null&&S.rho<v*mfac(S)-.005?' bad':''}" x="172" y="${my+(V?-3:21)}">${esc(((isS()&&t2)||ds?[t2]:[t2,t3]).filter(Boolean).join('  '))}</text>${line3(q)}${stat(q)<12?`<text class="mk" x="${W-8}" y="${my+(V?-20:4)}" text-anchor="end" style="fill:${edR(q)===edS(q)?'var(--ink)':edR(q)?'var(--pick)':'var(--sh)'}">${stat(q)===10?'Edited':'✓ Original'}</text>`:''}</g>`)}
+    else o.push(`<text class="m" x="172" y="${y+H/2+4}">No column</text>`);
+    y+=H}
+  for(const g of seg)lev(g.y,g.s.n,g.s.z);const last=seg.at(-1);
+  lev(y,last.s.below?last.s.below.n:'Base',last.s.z-last.h);
+  return{h:y+12,svg:`<svg viewBox="0 0 ${W} ${y+22}" role="group" aria-label="รูปด้านเสา แสดง % เหล็กแต่ละชั้น">${o.join('')}</svg>`}}
+const barTxt=S=>!S.n?'':S.bn>1?`${S.n}-${S.bar} (${S.bp==='cor'?'corner ':''}bundle ${S.bn})`:S.cbar?`4-${S.cbar} + ${S.n-4}-${S.bar}`:`${S.n}-${S.bar}`;
+let lastCol='',byStory=false;
+function side(){
+  const c=sel,el=$('side');if(!c){el.innerHTML='<h2>คลิกเสาในผัง</h2>';return}
+  const keep=el.querySelector('.ev')?.scrollTop,same=lastCol===c.s.tw+c.n&&!byStory;
+  const S=c.sec,b=bin(c),v=val(c),d=T?.map.get(c),stack=M.st.filter(s=>s.tw===c.s.tw).map(s=>s.cols.find(q=>q.n===c.n)).filter(Boolean);
+  let flip=null;
+  if(srcv==='e2k')for(let i=0;i<stack.length-1;i++)if(stack[i].sec.As>stack[i+1].sec.As*1.001){flip=[stack[i],stack[i+1]];break}
+  const row=(a,x)=>x==null||x===''||x!==x?'':`<dt>${a}</dt><dd>${x}</dd>`;
+  el.innerHTML=`<h2>Column ${esc(c.n)}</h2><p class="sub">${esc(c.s.lab)}${c.s.below?' to '+esc(c.s.below.n):''}</p>
+<div class="rho"><strong>${txt(c,1)}</strong>${srcv==='shr'&&shr(c)&&!shr(c).os?'<span>mm²/m required</span>':''}${srcv==='e2k'&&S.n?`<span>${esc(barTxt(S))}${S.user?' (edited)':''}</span>`:''}</div>
+<span class="tag" style="background:${BN()[b][1]};color:${BN()[b][2]}">${BN()[b][3]}</span>${[edR(c)?'<span class="st e">R Edited</span>':okR(c)?'<span class="st o">R Original</span>':'<span class="st n">R Not reviewed</span>',edS(c)?'<span class="st h">S Edited</span>':okS(c)?'<span class="st o">S Original</span>':'<span class="st n">S Not reviewed</span>',S.sz?'<span class="st" style="color:var(--dm)">Size Edited</span>':''].join('')}
+${v==null&&srcv==='e2k'&&S.why?`<p class="warn">${esc(S.why)}</p>`:''}${v==null&&srcv==='des'?`<p class="warn">${S.sz?'เปลี่ยนขนาดเสาแล้ว ค่า Required เดิมใช้ไม่ได้ ต้อง Export .e2k ไปรัน ETABS ใหม่':'ตารางผลออกแบบไม่มีค่า % ของเสาต้นนี้'}</p>`:''}
+${flip?`<p class="warn">เหล็กชั้น ${esc(flip[0].s.n)} (${f(flip[0].sec.As/100,1)} cm²) มากกว่าชั้นล่าง ${esc(flip[1].s.n)} (${f(flip[1].sec.As/100,1)} cm²)</p>`:''}
+<div class="two"><div><h3>Elevation ${esc(c.n)}</h3><div class="ev">${elevation(stack).svg}</div>${V&&srcv!=="shr"?`<p class="sub">As shear req. คือ Av/s ที่ ETABS ต้องการในทิศที่วิกฤตกว่า ส่วน % used เทียบกับเหล็กปลอกที่ใส่</p>`:""}</div><div><h3>Section ${esc(c.s.n)}</h3><div id="pv">${section(S)}</div>
+<h3>Rebar</h3>${review(c)}${form(c)}
+<h3 id="chh">Checks</h3><div id="chk">${assess(c,S)}</div>${T&&!V?'<p class="sub">ตารางที่แนบไม่มีคอลัมน์เหล็กปลอก</p>':''}
+<dl>${row('Section',esc(S.name))}${row('Ag',S.Ag&&f(S.Ag/100,0)+' cm²')}${row(S.user?'As provided (edited)':'As provided',S.As&&f(S.As/100,1)+' cm²')}
+${T&&!S.sz?row(S.user?'Ratio provided (edited)':'Ratio provided',S.rho&&f(S.rho)+'%')+row('Ratio required',d?.rho!=null?f(d.rho)+'%'+(d.os?' (O/S)':''):d?.os?'O/S':null)+row('As required',d?.rho&&S.Ag&&f(d.rho*S.Ag/1e4,1)+' cm²')+row('PMM ratio',d?.dc!=null?f(d.dc):null):''}
+${row("f'c",S.fc&&f(S.fc,0)+' ksc')}${row('Main bars',S.n&&esc(barTxt(S)+mgT(S)))}${row('Ties',S.tie&&(S.spiral?'Spiral ':'')+'Ø'+Math.round(Math.sqrt(4*S.tie/Math.PI))+(S.ts?' @ '+f(S.ts,0)+' mm':'')+(S.tg?' '+S.tg:''))}${row('Clear cover',S.cover&&f(S.cover,0)+' mm')}${row('ETABS mode',S.hasMode?(S.design?'To be designed':'To be checked'):null)}</dl></div></div>${T&&!demo?mapUI():''}${V&&!demo?shUI():''}`;
+  wire(c);
+  const ev=el.querySelector('.ev'),go=(g,k)=>{pick(stack[g.dataset.i]);if(k)$('side').querySelector(`.ev g[data-i="${g.dataset.i}"]`)?.focus({preventScroll:true})};
+  ev.querySelectorAll('g[data-i]').forEach(g=>{g.onclick=()=>go(g);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(g,1)}}});
+  const a=ev.querySelector('[aria-current=true]'),R=a.getBoundingClientRect(),E=ev.getBoundingClientRect();
+  if(same&&keep!=null)ev.scrollTop=keep;else ev.scrollTop=R.top-E.top-(E.height-R.height)/2;
+  lastCol=c.s.tw+c.n;
+  if(V&&!demo)for(const [i,k] of[['va','a'],['vb','b'],['vu','unit']])$(i).onchange=e=>{V[k]=k==='unit'?e.target.value:+e.target.value;applyShear();render()};
+  if(T&&!demo){$('tcol').onchange=e=>{T.v=+e.target.value;T.unit='auto';applyTable();render()};$('tunit').onchange=e=>{T.unit=e.target.value;applyTable();render()}}}
+const UN={pct:'%',frac:'Ratio (0.01 = 1%)',mm2:'As mm²',cm2:'As cm²',m2:'As m²',in2:'As in²',dc:'PMM ratio (D/C)'};
+const mapUI=()=>`<details class="warn"><summary>Design table: matched ${T.hit} of ${M.all.length}${T.miss?`, ${T.miss} rows not in model`:''}</summary><div class="map"><label>Value column<select id="tcol">${T.head.map((h,i)=>`<option value="${i}" ${i===T.v?'selected':''}>${esc(h??'')}</option>`).join('')}</select></label><label>Unit<select id="tunit">${Object.entries(UN).map(([k,n])=>`<option value="${k}" ${k===T.used?'selected':''}>${n}</option>`).join('')}</select></label></div></details>`;
+
+const shUI=()=>{const o=k=>`<option value="-1">None</option>`+V.head.map((h,i)=>`<option value="${i}" ${i===V[k]?'selected':''}>${esc(h??'')}</option>`).join('');
+  return`<details class="warn" ${V.guess&&!V.unit?'open':''}><summary>Shear table: matched ${V.hit} of ${M.all.length}${V.guess&&!V.unit?' ไม่พบหน่วยในตาราง ให้เลือกหน่วยเอง':''}</summary><div class="map"><label>V2 column (Major)<select id="va">${o('a')}</select></label><label>V3 column (Minor)<select id="vb">${o('b')}</select></label><label>Av/s unit<select id="vu">${Object.entries(VU).map(([k,n])=>`<option value="${k}" ${k===V.used?'selected':''}>${n[0]}</option>`).join('')}</select></label></div></details>`};
+
+/* ---------- รวม ---------- */
+function pick(c,scroll){sel=c;flash='';scope='one';if(c.s!==cur)cur=c.s;render();if(scroll&&innerWidth<=860)$('side').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}
+function setStory(s){if(!s)return;flash='';scope='one';cur=s;sel=s.cols.find(c=>c.n===sel?.n&&s.tw===sel.s.tw)||top1(s);byStory=true;render();byStory=false}
+const top1=s=>s.cols.reduce((a,b)=>(val(b)??-1)>(val(a)??-1)?b:a,s.cols[0]);
+function render(){
+  M.st.forEach((s,i)=>{const n=s.cols.filter(c=>stat(c)===10).length;$('story').options[i].textContent=s.lab+(n?` (edited ${n})`:'')});
+  $('story').value=M.st.indexOf(cur);$('up').disabled=cur===M.st[0];$('dn').disabled=cur===M.st.at(-1);
+  $('labs').innerHTML=cur.cols.map(c=>`<option value="${esc(c.n)}">`).join('');
+  const n=BN().map(()=>0);cur.cols.forEach(c=>n[bin(c)]++);
+  $('keys').innerHTML=BN().map((b,i)=>n[i]||filt.has(i)?`<button type="button" data-i="${i}" aria-pressed="${filt.has(i)}"><i style="background:${b[1]}"></i>${b[0]} <b>${n[i]}</b></button>`:'').join('')+[[10,'R Edited',TC[10]],[11,'R Original',TC[11]],[13,'S Edited',TC[13]],[14,'S Original',TC[14]],[15,'Size Edited',TC[15]],[12,'Not reviewed','none']].filter(x=>x[0]!==15||filt.has(15)||cur.cols.some(c=>c.sec.sz)).map(([i,t,k])=>`<button type="button" data-i="${i}" aria-pressed="${filt.has(i)}"><i style="background:${k};border-radius:50%"></i>${t} <b>${cur.cols.filter(c=>tags(c).includes(i)).length}</b></button>`).join('');
+  $('keys').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;filt.has(i)?filt.delete(i):filt.add(i);render();$('keys').querySelector(`[data-i="${i}"]`)?.focus()});
+  $('un').disabled=!undoS.length;$('re').disabled=!redoS.length;$('sav').textContent=dirty()?'Save •':'Save';$('sav').title=projName?'บันทึกทับ '+projName:'';document.title=(dirty()?'• ':'')+(projName||(demo?'':fileName+' – ')||'')+(projName?' – ':'')+'ETABS Column Rebar';autosave();
+  $('src').hidden=false;for(const [k,ok] of[['des',T],['shr',V]]){const q=$('src').querySelector(`[value=${k}]`);q.hidden=q.disabled=!ok}$('src').value=srcv;
+  $('fname').textContent=demo?'กำลังแสดงโมเดลตัวอย่าง กด Open เพื่อเปิดไฟล์ .e2k หรือไฟล์งาน ไฟล์จะถูกอ่านในเครื่องคุณเท่านั้น':`${fileName} · ${M.st.length} storeys · Reviewed ${M.all.filter(c=>stat(c)<12).length} of ${M.all.length} columns`;
+  const nd=M.all.filter(c=>c.sec.design&&!c.sec.user).length;
+  $('note').hidden=!(nd&&!T&&!demo);$('note').textContent=`เสา ${nd} จาก ${M.all.length} ท่อนตั้งเป็น Reinforcement to be Designed ดังนั้น % ที่เห็นคือเหล็กที่ใส่ไว้ใน section ไม่ใช่เหล็กที่ ETABS ออกแบบได้ ถ้าต้องการค่าที่ออกแบบ ให้ export ตาราง Concrete Column Summary แล้วกด “Open design table”`;
+  draw();side()}
+function load(text,name,d){
+  const m=parse(text);M=m;M.text=text;M.enc=d?'utf-8':enc;$('msg').hidden=true;T=V=null;srcv='e2k';filt.clear();demo=!!d;fileName=name;restore();undoS=[];redoS=[];last=filed=snap();$('exp').hidden=true;
+  $('story').innerHTML=M.st.map((s,i)=>`<option value="${i}">${esc(s.lab)}</option>`).join('');
+  cur=M.st.at(-1);sel=top1(cur);render();fit()}
+const say=(t,b,fn)=>{$('msg').textContent=t;if(b){const x=document.createElement('button');x.type='button';x.textContent=b;x.onclick=fn;$('msg').append(x)}$('msg').hidden=false};
+const fail=e=>{$('err').hidden=!e;$('err').textContent=e||''};
+async function lib(){if(window.XLSX)return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='./vendor/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(Error('โหลดตัวอ่าน Excel ไม่สำเร็จ ลองบันทึกตารางเป็น CSV แล้วแนบใหม่'));document.head.append(s)})}
+let enc='utf-8';
+const decode=b=>{const u=new Uint8Array(b);if(u[0]===255&&u[1]===254){enc='utf-16le';return new TextDecoder('utf-16le').decode(b)}try{const t=new TextDecoder('utf-8',{fatal:true}).decode(b);enc=u[0]===239&&u[1]===187?'utf-8-bom':'utf-8';return t}catch{enc='windows-874';return new TextDecoder('windows-874').decode(b)}};
+/* เขียนกลับด้วยรหัสอักษรเดียวกับไฟล์ต้นฉบับ */
+function encode(t,e){if(e==='utf-16le'){const a=new Uint8Array(t.length*2+2),v=new DataView(a.buffer);a[0]=255;a[1]=254;for(let i=0;i<t.length;i++)v.setUint16(2+i*2,t.charCodeAt(i),true);return a}
+  if(e==='windows-874'){const d=new TextDecoder('windows-874'),m=new Map;for(let i=0;i<256;i++)m.set(d.decode(Uint8Array.of(i)),i);return Uint8Array.from(t,c=>m.get(c)??63)}
+  return new TextEncoder().encode((e==='utf-8-bom'?'\ufeff':'')+t)}
+async function take(file,handle){
+  if(!file)return;fail();
+  try{const buf=await file.arrayBuffer();
+    if(/\.(json|column)$/i.test(file.name)){let d;try{d=JSON.parse(decode(buf))}catch{throw Error('อ่านไฟล์งานไม่ได้ ไฟล์อาจเสียหาย')}unpack(d);projHandle=/\.column$/i.test(file.name)?handle||null:null;projName=file.name;render();return}
+    if(/\.(e2k|\$et)$/i.test(file.name)||(/\.txt$/i.test(file.name)&&/^\s*(STORY|LINEASSIGN)\s/m.test(decode(buf)))){projHandle=null;projName='';load(decode(buf),file.name);const n=Object.keys(U).length+Object.keys(K).length;if(n)say(`เคยเปิดไฟล์ชื่อนี้มาก่อน จึงนำค่าที่แก้หรือยืนยันไว้ ${n} ท่อนกลับมาให้`,'Start fresh',()=>{setState('{"U":{},"K":{}}');save();render();$('msg').hidden=true});return}
+    if(!/\.(xlsx?|csv|txt)$/i.test(file.name))throw Error('รองรับไฟล์ .e2k ไฟล์งาน .column และตาราง .xlsx .xls .csv เท่านั้น ไฟล์ .edb ต้อง export เป็น .e2k ก่อน');
+    if(demo)throw Error('แนบไฟล์ .e2k ของโมเดลก่อน แล้วค่อยแนบตารางผลออกแบบ');
+    await lib();
+    const wb=/xlsx?$/i.test(file.name)?XLSX.read(buf):XLSX.read(decode(buf),{type:'string',raw:true});
+    const sh=wb.SheetNames.map(n=>{const ws=wb.Sheets[n];if(!ws['!ref'])return[n,[]];const R=XLSX.utils.decode_range(ws['!ref']),rows=[];
+      for(let r=R.s.r;r<=R.e.r;r++){const a=[];for(let c=R.s.c;c<=R.e.c;c++){const q=ws[XLSX.utils.encode_cell({r,c})];a.push(!q?'':/%/.test(q.w||'')&&typeof q.v==='number'?q.v*100+'%':q.v??'')}rows.push(a)}return[n,rows]});
+    const {best,shear}=findTable(sh);if(!best&&!shear)throw Error('ไม่พบตารางที่มีคอลัมน์ Story, Label (หรือ Column) และค่าเหล็ก ให้ใช้ตาราง Concrete Column Summary จาก ETABS');
+    const old=[T,V];if(best){T=best;applyTable();if(!T.hit)T=old[0]}if(shear){V=shear;applyShear();if(!V.hit)V=old[1]}
+    if(T===old[0]&&V===old[1])throw Error('ชื่อชั้นและเบอร์เสาในตารางไม่ตรงกับโมเดลที่เปิดอยู่');
+    srcv=T!==old[0]?'des':'shr';filed='';filt.clear();render()
+  }catch(e){fail(e.message)}}
+for(const i of['f-e2k','f-tab'])$(i).onchange=e=>{take(e.target.files[0]);e.target.value=''};
+let dg=0;const isF=e=>[...e.dataTransfer?.types||[]].includes('Files');
+addEventListener('dragenter',e=>{if(isF(e)){dg++;$('drop').hidden=false}});addEventListener('dragleave',e=>{if(isF(e)&&--dg<=0){dg=0;$('drop').hidden=true}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();dg=0;$('drop').hidden=true;for(const x of[...e.dataTransfer.files].sort((a,b)=>/e2k|\$et/i.test(b.name)-/e2k|\$et/i.test(a.name)))await take(x)});
+$('story').onchange=e=>setStory(M.st[e.target.value]);$('up').onclick=()=>setStory(M.st[M.st.indexOf(cur)-1]);$('dn').onclick=()=>setStory(M.st[M.st.indexOf(cur)+1]);
+$('find').oninput=e=>{const q=e.target.value.trim().toLowerCase(),c=q&&cur.cols.find(c=>c.n.toLowerCase()===q);if(c)pick(c)};
+$('un').onclick=undo;$('re').onclick=redo;
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=/^[a-z]$/i.test(e.key)?e.key.toLowerCase():e.code.replace(/^Key/,'').toLowerCase(),t=e.target;
+  if(k==='s'){e.preventDefault();e.shiftKey?saveAs():saveNow();return}if(k==='o'){e.preventDefault();openPick();return}
+  if(t.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file])'))return;
+  if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}});
+$('src').onchange=e=>{srcv=e.target.value;filt.clear();render()};
+$('zi').onclick=()=>zoom(1.4);$('zo').onclick=()=>zoom(1/1.4);$('zf').onclick=fit;
+/* ---------- ส่งออก .e2k ---------- */
+const E2=x=>String(+x.toPrecision(7)).toUpperCase();
+const OWN=/_(?:\d+x\d+|\d+)(?:B[2-4][AC])?DB\d+(?:-S[DR]\d\d)?_(?:DB|RB)\d+-\d+(?:-L\d+x\d+)?(?:-S[DR]\d\d)?(?:-\d+)?$|_CHK(?:-\d+)?$/;
+/* เปลี่ยนตัวเลขขนาดในชื่อหน้าตัดให้ตรงกับขนาดใหม่ ตามลำดับและหน่วยเดิมของชื่อ */
+function sized(n,A,S){if(!S.sz)return n;const e=(x,u)=>+(x/u).toFixed(1);
+  for(const u of[10,1,1000]){if(A.k==='R'){const m=n.match(/(\d+(?:\.\d+)?)\s*([xX*])\s*(\d+(?:\.\d+)?)/);if(m){const a=m[1]*u,b=m[3]*u;if(near1(a,A.B)&&near1(b,A.D))return n.replace(m[0],e(S.B,u)+m[2]+e(S.D,u));if(near1(a,A.D)&&near1(b,A.B))return n.replace(m[0],e(S.D,u)+m[2]+e(S.B,u))}}
+    else{const v=String(e(A.D,u)),i=n.indexOf(v);if(v.length>1&&i>=0)return n.slice(0,i)+e(S.D,u)+n.slice(i+v.length)}}
+  return n+(A.k==='R'?`_B${S.B}D${S.D}`:`_D${S.D}`)}
+function buildE2k(mode='check'){const isD=mode==='design';
+  const src=M.src,u2=M.u*M.u,L=M.text.split('\n'),out=new Map,add=(i,x)=>out.set(i,[...(out.get(i)||[]),...x]);
+  const eol=/\r$/.test(L[0])?'\r':'',at={F:{},C:{},M:{}},ln={};let lastBar=-1,cs0=-1;
+  L.forEach((l,i)=>{const m=l.match(/^\s*(FRAMESECTION|CONCRETESECTION|LINEASSIGN|REBARDEFINITION|MATERIAL)\s+"([^"]*)"(?:\s+"([^"]*)")?/);if(!m)return;
+    if(m[1]==='MATERIAL')(at.M[m[2]]??=[]).push(i);
+    else if(m[1]==='FRAMESECTION')(at.F[m[2]]??=[]).push(i);
+    else if(m[1]==='CONCRETESECTION'){(at.C[m[2]]??=[]).push(i);if(cs0<0&&/column/i.test(src.cs[m[2]]?.TYPE||''))cs0=i}
+    else if(m[1]==='REBARDEFINITION')lastBar=i;
+    else if(/\sSECTION\s+"/.test(l))ln[m[2]+'\n'+m[3]]=i});
+  const corner=[...new Set(Object.values(src.cs).flatMap(c=>Object.keys(c)))].find(k=>/CORNER.*AREA/.test(k));
+  const chk=Object.values(src.cs).map(c=>c.DESIGNCHECK).find(v=>v&&!/design/i.test(v))||'CHECK',dsg=Object.values(src.cs).map(c=>c.DESIGNCHECK).find(v=>v&&/design/i.test(v))||'DESIGN';
+  /* โหมดที่เลือกใช้กับหน้าตัดเสาทุกอันในไฟล์ */
+  for(const n in at.C)if(/column/i.test(src.cs[n]?.TYPE||''))for(const q of at.C[n])L[q]=L[q].replace(/(\sDESIGNCHECK\s+)("[^"]*"|\S+)/,(_,a)=>`${a}"${isD?dsg:chk}"`);
+  const bars=[...src.bars],newBars=[];
+  const bar=(A,name)=>{let b=bars.find(b=>Math.abs(b.A*u2/A-1)<.012);if(!b){b={n:name,A:A/u2,d:Math.sqrt(4*A/Math.PI)/M.u};bars.push(b);newBars.push(b)}return b};
+  /* หาวัสดุเกรดที่เลือกในไฟล์ ถ้าไม่มีให้สร้างโดยลอกจากวัสดุเหล็กปลอกเดิม */
+  const gm={},noMat=new Set,FU={SR24:3900,SD40:5700,SD50:6300};
+  const matFor=(g,tpl)=>{if(g in gm)return gm[g];const reb=Object.keys(src.mat).filter(n=>/rebar/i.test(src.mat[n].TYPE||'')||nameG(n)),ref=Object.values(src.cs).flatMap(c=>[c.CONFINEBARMATERIAL,c.LONGBARMATERIAL]).filter(Boolean);
+    let n=reb.find(n=>nameG(n)===g)||ref.find(n=>nameG(n)===g)||reb.find(n=>gradeOf(src,n)===g);
+    if(!n&&at.M[tpl]&&src.mat[tpl]?.FY){const o=src.mat[tpl],v={FY:FYG[g]/src.ksc,FU:FU[g]/src.ksc};if(o.FYE)v.FYE=v.FY*o.FYE/o.FY;if(o.FUE&&o.FU)v.FUE=v.FU*o.FUE/o.FU;
+      n=g;add(at.M[tpl].at(-1),at.M[tpl].map(q=>L[q].replace(/\r$/,'').replace(/"[^"]*"/,()=>`"${g}"`).replace(/(\sGRADE\s+)"[^"]*"/,(_,a)=>`${a}"${g}"`).replace(/(\s(FY|FU|FYE|FUE)\s+)(\S+)/g,(_,a,k)=>k in v?a+E2(v[k]):_)))}
+    if(!n)noMat.add(g);return gm[g]=n||null};
+  const made={},used=new Set(Object.keys(src.fs)),log=[],skip=[];
+  for(const c of M.all){const o=U[key(c)];if(!o)continue;const S=c.sec,S0=c.sec0,b=S.bn||1,i=ln[c.n+'\n'+c.raw],id=c.s.lab+' '+c.n;
+    if(i==null){skip.push([id,'หาบรรทัด LINEASSIGN ไม่พบ']);continue}
+    if(S.bp==='cor'&&b>1&&!corner){skip.push([id,'มัดเฉพาะมุม ไฟล์นี้ไม่มีช่องให้กำหนดเหล็กมุมแยก']);continue}
+    if(S.k==='L'){skip.push([id,'หน้าตัดรูปตัว L หรือ T']);continue}
+    const tag=`${S.k==='R'?S.n2+'x'+S.n3:S.pos}${b>1?'B'+b+(S.bp==='cor'?'C':'A'):''}DB${o.db}${o.mg&&o.mg!==S0.mg?'-'+o.mg:''}_${TB.find(t=>t[0]===o.td)[1]}-${o.ts}${S.k==='R'?`-L${S.t2}x${S.t3}`:''}${o.td<10?'':'-'+S.tg}`,k=S0.name+'\n'+tag+(S.sz?'\n'+S.D+'x'+S.B:'');
+    if(!made[k]){
+      const tpl=at.C[S0.name]&&/column/i.test(src.cs[S0.name].TYPE||'')?at.C[S0.name]:cs0>=0?[cs0]:null;
+      if(!tpl){skip.push([id,'ไฟล์ไม่มีข้อมูลเหล็กเสาให้ใช้เป็นต้นแบบ']);continue}
+      let nm=sized(S0.name.replace(OWN,''),S0,S)+'_'+tag,j=2;const base=nm;while(used.has(nm))nm=base+'-'+j++;used.add(nm);
+      const ren=l=>l.replace(/\r$/,'').replace(/("[^"]*")/,()=>`"${nm}"`),X=tpl.map(q=>ren(L[q]));
+      const set=(K,v,must=1)=>{const re=new RegExp('(\\s'+K+'\\s+)("[^"]*"|\\S+)'),q=X.findIndex(l=>re.test(l));if(q>=0)X[q]=X[q].replace(re,(_,a)=>a+v);else if(must)X[X.length-1]+=`  ${K} ${v}`};
+      const A=bA(o.db),all=b>1&&S.bp!=='cor',m=bar(all?b*A:A,(all?b:'')+'DB'+o.db),ci=b>1&&!all?bar(b*A,b+'DB'+o.db):m,t=bar(bA(o.td),TB.find(t=>t[0]===o.td)[1]);
+      set('PATTERN',S.k==='R'?`"R-${S.n2}-${S.n3}"`:`"C-${S.pos}"`);set('DESIGNCHECK',`"${isD?dsg:chk}"`);set('TRANSREINF','"TIES"');
+      set('LONGBARAREA',E2(m.A));if(corner)set(corner,E2(ci.A));
+      if(o.mg&&o.mg!==S0.mg){const mm=matFor(o.mg,S0.mmat);if(mm)set('LONGBARMATERIAL',`"${mm}"`)}
+      const tm=matFor(S.tg,S0.tmat);if(tm)set('CONFINEBARMATERIAL',`"${tm}"`);
+      set('CONFINEBARAREA',E2(t.A));set('CONFINEBARSPACING',E2(o.ts/M.u));if(S.k==='R'){set('NUMCONFINEBARS3',S.t3);set('NUMCONFINEBARS2',S.t2)}
+      /* บางเวอร์ชันอ้างขนาดเหล็กด้วยชื่อ */
+      for(const l of[...X])for(const q of l.matchAll(/\s((?:LONG|CORNER|CONFINE)BAR(?!MATERIAL|AREA|SPACING)[A-Z]*)\s+"/g))set(q[1],`"${(/^CORNER/.test(q[1])?ci:/^CONFINE/.test(q[1])?t:m).n}"`);
+      add(at.F[S0.name].at(-1),at.F[S0.name].map(q=>{let l=ren(L[q]);if(S.sz){l=l.replace(/(\sD\s+)([-\d.eE+]+)/,(_,a)=>a+E2(S.D/M.u));if(S.k==='R')l=l.replace(/(\sB\s+)([-\d.eE+]+)/,(_,a)=>a+E2(S.B/M.u))}return l}));add(tpl.at(-1),X);made[k]=nm}
+    L[i]=L[i].replace(/(\sSECTION\s+)"[^"]*"/,(_,a)=>`${a}"${made[k]}"`);
+    log.push([c.s.tw,c.s.n,c.n,S0.name,made[k],barTxt(S0),barTxt(S),S0.tie&&S0.ts?tieName(S0)+'@'+f(S0.ts,0):'',tieName(S)+'@'+o.ts,S0.tg||S0.tmat||'',S.tg,S0.mg||S0.mmat||'',S.mg||S.mmat||'','edited',szT(S0),szT(S)])}
+  if(newBars.length){const x=newBars.map(b=>`  REBARDEFINITION  "${b.n}"  AREA ${E2(b.A)}  DIA ${E2(b.d)}`),i=lastBar>=0?lastBar:Math.min(...Object.values(at.F).flat())-1;if(lastBar<0)x.unshift('$ REBAR DEFINITIONS');add(i,x)}
+  const text=L.flatMap((l,i)=>out.has(i)?[l,...out.get(i).map(x=>x+eol)]:[l]).join('\n');
+  /* อ่านกลับมาเทียบทุกท่อนก่อนส่งออก */
+  const N=parse(text);if(N.all.length!==M.all.length)throw Error('ตรวจไฟล์ที่สร้างแล้วจำนวนเสาไม่ตรง จึงไม่ส่งออก');
+  const moved=new Set(log.map(l=>l[0]+'|'+l[1]+'|'+l[2]));
+  N.all.forEach((q,i)=>{const c=M.all[i],a=q.sec,w=moved.has(key(c))?c.sec:c.sec0||c.sec,ok=q.n===c.n&&q.raw===c.raw&&near1(a.D,w.D)&&near1(a.B,w.B)&&(w.As==null?a.As==null:Math.abs(a.As/w.As-1)<.013)&&(w===c.sec&&moved.has(key(c))?a.n2===w.n2&&a.n3===w.n3&&Math.abs(a.tie/w.tie-1)<.013&&near1(a.ts,w.ts)&&(a.tg===w.tg||noMat.has(w.tg))&&(a.mg===w.mg||noMat.has(w.mg)):a.name===w.name);
+    if(!ok)throw Error(`ตรวจไฟล์ที่สร้างแล้วเสา ${c.n} ชั้น ${c.s.n} ไม่ตรงกับที่แก้ จึงไม่ส่งออก`)});
+  if(N.all.some(q=>q.sec.k&&q.sec.hasMode&&q.sec.design!==isD))throw Error('ตรวจไฟล์ที่สร้างแล้วยังมีเสาที่ไม่เป็นโหมดที่เลือก จึงไม่ส่งออก');
+  return{text,log,skip,n:N.all.filter(q=>q.sec.k&&q.sec.hasMode).length,noMat:[...noMat],secs:Object.keys(made).length}}
+function changesCsv(R){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rep='\ufeff'+[['tower','story','column','old_section','new_section','old_bars','new_bars','old_ties','new_ties','old_tie_grade','new_tie_grade','old_main_grade','new_main_grade','change','old_size_BxD','new_size_BxD'],...R.log,...(R.skip.length?[[],['skipped','reason'],...R.skip]:[])].map(a=>a.map(q).join(',')).join('\r\n');
+  return rep}
+const vv=c=>demo?null:V?.map.get(c),pv=(S,L)=>(S.circ?2:L)*S.tie*1000/S.ts;
+{const D=document,b=$('full'),R=D.documentElement;
+if(D.fullscreenEnabled&&R.requestFullscreen){b.hidden=false;
+  b.onclick=async()=>{try{D.fullscreenElement?await D.exitFullscreen():await R.requestFullscreen()}catch{fail('เบราว์เซอร์ไม่ให้เปิดเต็มจอจากหน้านี้ ให้พับแถบซ้ายแล้วกด F11 แทน')}};
+  D.addEventListener('fullscreenchange',()=>{b.textContent=D.fullscreenElement?'Exit full screen':'Full screen'})}}
+/* ---------- ไฟล์ในเครื่อง ---------- */
+let projHandle=null,projName='';
+const dirty=()=>last!==filed,baseName=()=>demo?'column-sample':(projName||fileName).replace(/\.[^.]*$/,'').replace(/[\\/:*?"<>|\x00-\x1f]+/g,'_');
+const KIND={column:['ETABS Column Rebar project','application/x-etabs-column+json'],e2k:['ETABS text file','text/plain'],csv:['CSV','text/csv']};
+function download(name,data){const a=document.createElement('a'),u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+async function writeTo(h,data){const w=await h.createWritable();await w.write(data);await w.close()}
+/* เลือกที่เก็บเองใน Chrome/Edge ส่วนเบราว์เซอร์อื่นเป็นการดาวน์โหลด คืนค่า handle ถ้ามี */
+const disk={async save({filename,data}){const x=filename.split('.').pop(),K=KIND[x];
+  if(window.showSaveFilePicker&&K){let h;try{h=await showSaveFilePicker({suggestedName:filename,types:[{description:K[0],accept:{[K[1]]:['.'+x]}}]})}catch(e){if(e.name==='AbortError')throw{code:'declined'};h=null}
+    if(h){await writeTo(h,data);return h}}
+  download(filename,data);return null}};
+async function saveAs(){fail();const at=last,data=pack(),name=baseName()+'.column';try{const h=await disk.save({filename:name,data});projHandle=h;projName=h?h.name:name;filed=at;render();say(h?`บันทึก ${projName} แล้ว`:`ดาวน์โหลด ${projName} แล้ว`)}catch(e){if(e?.code!=='declined')fail('บันทึกไฟล์งานไม่สำเร็จ '+(e?.message||''))}}
+async function saveNow(){if(!projHandle)return saveAs();fail();const at=last,data=pack();
+  try{const q={mode:'readwrite'};if(projHandle.queryPermission&&await projHandle.queryPermission(q)!=='granted'&&await projHandle.requestPermission(q)!=='granted')throw Error('ไม่ได้รับอนุญาตให้เขียนไฟล์');
+    await writeTo(projHandle,data);filed=at;render();say(`บันทึกทับ ${projName} แล้ว`)}
+  catch(e){projHandle=null;fail(`บันทึกทับ ${projName} ไม่สำเร็จ ให้ใช้ Save As`)}}
+const leave=()=>!dirty()||confirm('มีการแก้ที่ยังไม่ได้ Save เป็นไฟล์งาน ต้องการปิดงานนี้หรือไม่?');
+async function openPick(){
+  if(!leave())return;
+  if(window.showOpenFilePicker){let h;try{[h]=await showOpenFilePicker({types:[{description:'ETABS .e2k / Column project',accept:{'application/x-etabs-column+json':['.column','.json'],'text/plain':['.e2k','.txt']}}]})}catch(e){if(e.name==='AbortError')return}
+    if(h)return take(await h.getFile(),h)}
+  $('f-e2k').click()}
+/* เก็บงานล่าสุดทั้งชุดใน IndexedDB เปิดแอพใหม่แล้วทำต่อได้ */
+const idb=new Promise(ok=>{try{const q=indexedDB.open('etabs-column',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
+const kv=async(w,f)=>{const d=await idb;if(!d)return;return new Promise(ok=>{const t=d.transaction('kv',w?'readwrite':'readonly'),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>ok()})};
+let booted=false,asT=0;
+function autosave(now){if(!booted)return;clearTimeout(asT);const go=()=>kv(1,s=>demo?s.delete('last'):s.put({p:pack(),dirty:dirty(),handle:projHandle,name:projName},'last')).catch(()=>{});if(now)return go();asT=setTimeout(go,400)}
+
+function csv(){const q=s=>{s=String(s??'');if(/^[=+@-]/.test(s)&&!isNum(s))s="'"+s;return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},r=(v,d)=>v==null||!isFinite(v)?'':v.toFixed(d);
+  return'\ufeff'+[['tower','story','column','x_m','y_m','angle','section','shape','D_mm','B_mm','size_original_BxD','fc_ksc','bars','n_bars','db_mm','As_cm2','rho_pct','rebar_source','review_status','rebar_status','shear_status','bundle','bundle_at','bars_original','cover_mm','main_grade','tie_dia_mm','tie_spacing_mm','tie_grade','etabs_mode','rho_design_pct','pmm_ratio','avs_req_v2_mm2_m','avs_req_v3_mm2_m','avs_prov_v2_mm2_m','avs_prov_v3_mm2_m'],
+  ...M.all.map(c=>{const S=c.sec,d=T?.map.get(c);return[c.s.tw,c.s.n,c.n,r(c.x/1e3,3),r(c.y/1e3,3),c.ang,S.name,S.k||S.shape,r(S.D,0),r(S.B,0),szT(c.sec0||S),r(S.fc,0),barTxt(S),S.n,r(S.db,1),r(S.As/100,2),r(S.rho,3),S.user?'user':'e2k',{10:'edited',11:'confirmed',12:'pending'}[stat(c)],edR(c)?'edited':okR(c)?'original':'pending',edS(c)?'edited':okS(c)?'original':'pending',S.bn||1,S.bn>1?S.bp:'',barTxt(c.sec0||S),r(S.cover,0),S.mg||S.mmat||'',S.tie?r(Math.sqrt(4*S.tie/Math.PI),1):'',r(S.ts,0),S.tg||S.tmat||'',S.hasMode?(S.design?'Design':'Check'):'',r(d?.rho,3),r(d?.dc,3),r(vv(c)?.maj,1),r(vv(c)?.min,1),r(pv(S,S.t2),1),r(pv(S,S.t3),1)]})].map(a=>a.map(q).join(',')).join('\r\n')}
+Promise.resolve(disk).then(d=>{if(!d)return;$('csv').hidden=$('e2k').hidden=$('sav').hidden=false;
+
+  const shut=()=>{$('exp').hidden=true};$('x-no').onclick=shut;
+  $('e2k').onclick=()=>{fail();$('msg').hidden=true;if(!$('exp').hidden)return;
+    const n=M.all.filter(c=>c.sec.hasMode&&stat(c)===12).length;$('x-why').textContent=n?`มี ${n} ท่อนที่ยังไม่ได้ตรวจ จะถูก Check ด้วยเหล็กเดิมใน .e2k`:'';$('exp').elements.mode.value='check';$('exp').hidden=false;$('exp').querySelector(':checked').focus()};
+  $('exp').onsubmit=async e=>{e.preventDefault();const mode=$('exp').elements.mode.value;fail();
+    let R;try{R=buildE2k(mode)}catch(e){return fail(e.message)}
+    const sk=R.skip.length?`\nยังไม่ได้ใส่ในไฟล์ ${R.skip.length} ท่อน ต้องแก้ใน ETABS เอง: ${R.skip.slice(0,6).map(x=>x[0]+' ('+x[1]+')').join(', ')}${R.skip.length>6?' และอื่น ๆ ดูในไฟล์ changes.csv':''}`:'';
+    const nm=R.noMat.length?`\nในไฟล์ไม่มีวัสดุ ${R.noMat.join(', ')} หน้าตัดใหม่จึงยังใช้วัสดุเดิม ต้องเปลี่ยนใน ETABS เอง`:'';
+    try{const base=baseName()+'-'+mode;await d.save({filename:base+'.e2k',data:new Blob([encode(R.text,M.enc)])});shut();$('msg').textContent=`ส่งออกแล้ว เสา ${R.n} ท่อนเป็นโหมด ${mode==='design'?'Design':'Check'} ทั้งหมด มีท่อนที่ Edited ${R.log.length} ท่อน import ไฟล์ .e2k เข้า ETABS เป็นโมเดลใหม่`+sk+nm;if(R.log.length+R.skip.length)say($('msg').textContent,'Save changes.csv',()=>d.save({filename:base+'-changes.csv',data:new Blob([changesCsv(R)])}).catch(()=>{}));$('msg').hidden=false}catch(e){if(!/declin|cancel|denied/i.test(e?.code+e?.message))fail('บันทึกไฟล์ไม่สำเร็จ')}};
+  $('csv').onclick=async()=>{try{await d.save({filename:(demo?'column-sample':fileName.replace(/\.[^.]*$/,''))+'-rebar.csv',data:new Blob([csv()],{type:'text/csv'})})}catch(e){if(!/declin|cancel|denied/i.test(e?.code+e?.message))fail('บันทึกไฟล์ไม่สำเร็จ')}}}).catch(()=>{});
+
+/* ---------- โมเดลตัวอย่าง ---------- */
+function sample(){
+  const o=['UNITS  "TONF"  "M"  "C"'],xs=[0,8,16,24,32],ys=[0,7,14,21];
+  ['ROOF','FL7','FL6','FL5','FL4','FL3','FL2'].forEach((s,i)=>o.push(`STORY "${s}"  HEIGHT ${i===6?4.5:3.5}`));o.push('STORY "Base"  ELEV 0');
+  xs.forEach((x,i)=>o.push(`GRID "G1"  LABEL "${'ABCDE'[i]}"  DIR "X"  COORD ${x}`));ys.forEach((y,i)=>o.push(`GRID "G1"  LABEL "${i+1}"  DIR "Y"  COORD ${y}`));
+  o.push('MATERIAL "C32"  FC 3263','MATERIAL "C40"  FC 4079','MATERIAL "SR24"  TYPE "Rebar"  FY 24000  FU 39000','MATERIAL "SD40"  TYPE "Rebar"  FY 40000  FU 57000','MATERIAL "SD50"  TYPE "Rebar"  FY 50000  FU 63000');for(const d of[12,16,20,25,28,32])o.push(`REBARDEFINITION "DB${d}"  AREA ${Math.PI*d*d/4e6}  DIA ${d/1e3}`);
+  const mk=(n,m,d,b,p,db)=>o.push(`FRAMESECTION "${n}"  MATERIAL "${m}"  SHAPE "Concrete ${b?'Rectangular':'Circle'}"  D ${d}${b?'  B '+b:''}`,`CONCRETESECTION "${n}"  LONGBARMATERIAL "SD50"  CONFINEBARMATERIAL "SD40"  TYPE "Column"  PATTERN "${p}"  TRANSREINF "TIES"  DESIGNCHECK "CHECK"  COVER 0.04  LONGBARAREA ${Math.PI*db*db/4e6}  CONFINEBARAREA 0.0000785  CONFINEBARSPACING 0.15  NUMCONFINEBARS3 3  NUMCONFINEBARS2 3`);
+  mk('C80x60-A','C40',.8,.6,'R-7-5',32);mk('C80x60-B','C40',.8,.6,'R-6-4',28);mk('C80x60-C','C40',.8,.6,'R-5-3',28);mk('C80x60-D','C32',.8,.6,'R-4-3',20);
+  mk('C60x60-A','C40',.6,.6,'R-5-5',28);mk('C60x60-B','C32',.6,.6,'R-4-4',25);mk('C60x60-C','C32',.6,.6,'R-4-4',20);mk('C70R-A','C40',.7,0,'C-14',28);mk('C70R-B','C32',.7,0,'C-10',25);
+  let k=0;const col={},pid=(i,j)=>`${j*5+i+1}`;ys.forEach((y,j)=>xs.forEach((x,i)=>{o.push(`POINT "${pid(i,j)}"  ${x} ${y}`);col[i+','+j]='C'+ ++k;o.push(`LINE  "C${k}"  COLUMN  "${pid(i,j)}"  "${pid(i,j)}"  1`)}));
+  let b=0;const bm=[];const B=(p,q)=>{o.push(`LINE  "B${++b}"  BEAM  "${p}"  "${q}"  0`);bm.push('B'+b)};
+  for(let j=0;j<4;j++)for(let i=0;i<5;i++){if(i<4)B(pid(i,j),pid(i+1,j));if(j<3)B(pid(i,j),pid(i,j+1))}
+  ['ROOF','FL7','FL6','FL5','FL4','FL3','FL2'].forEach((s,r)=>{const z=6-r;for(let j=0;j<4;j++)for(let i=0;i<5;i++){const inn=i>0&&i<4&&j>0&&j<3,cor=(i%4===0)&&(j%3===0);
+     const S=inn?(z<1?'C80x60-A':z<3?'C80x60-B':z<5?'C80x60-C':'C80x60-D'):cor?(z<3?'C70R-A':'C70R-B'):(z<2?'C60x60-A':z<4?'C60x60-B':'C60x60-C');o.push(`LINEASSIGN  "${col[i+','+j]}"  "${s}"  SECTION "${S}"${inn&&i===2?'  ANG 90':''}`)}
+     bm.forEach(n=>o.push(`LINEASSIGN  "${n}"  "${s}"  SECTION "B30x60"`))});
+  return o.join('\n')}
+function sampleOn(){
+load(sample(),'ตัวอย่าง',true);
+/* ผลออกแบบตัวอย่าง */
+T={head:[],h:['','','rho'],u:['','','%'],st:0,lb:1,v:2,mode:-1,tw:-1,rows:M.all.map((c,i)=>[c.s.n,c.n,Math.max(1,c.sec.rho*(.72+(i*29%10)*.034)).toFixed(2)])};applyTable();
+V={head:[],h:[],u:['','','mm²/m','mm²/m'],st:0,lb:1,a:2,b:3,tw:-1,rows:M.all.map((c,i)=>{const z=M.st.length-1-M.st.indexOf(c.s);return[c.s.n,c.n,Math.round(480+(i*37%11)*55+z*70),Math.round(430+(i*53%13)*45+(z===0?380:0))]})};applyShear();lastCol='';render();}
+sampleOn();
+/* ---------- ปุ่มของแอพ ---------- */
+$('opn').onclick=openPick;$('sav').onclick=saveNow;$('sas').onclick=saveAs;
+$('new').onclick=()=>{if(!leave())return;fail();projHandle=null;projName='';sampleOn();autosave()};
+const theme=t=>{document.documentElement.setAttribute('data-theme',t);$('thm').textContent=t==='dark'?'Light':'Dark'};
+theme(document.documentElement.getAttribute('data-theme'));
+$('thm').onclick=()=>{const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';theme(t);try{localStorage.setItem('colrebar:theme',t)}catch{}};
+let reloading=false;
+addEventListener('beforeunload',e=>{if(reloading||demo||!dirty())return;autosave(true);e.preventDefault();e.returnValue=true});
+/* งานล่าสุด และไฟล์ที่ดับเบิลคลิกเปิดเข้ามา */
+let launched=false;
+const boot=(async()=>{let r;try{r=await kv(0,s=>s.get('last'))}catch{}
+  if(r?.p&&!launched)try{unpack(JSON.parse(r.p));projHandle=r.handle||null;projName=r.name||'';if(r.dirty)filed='';render();say(`เปิดงานล่าสุดให้แล้ว: ${projName||fileName}`)}catch{sampleOn()}
+  booted=true})();
+if('launchQueue'in window)launchQueue.setConsumer(async p=>{if(!p.files?.length)return;launched=true;await boot;if(!leave())return;const h=p.files[0];take(await h.getFile(),h)});
+/* ---------- ติดตั้งและอัปเดต ---------- */
+let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('ins').hidden=false});
+$('ins').onclick=async()=>{if(!inst)return;inst.prompt();await inst.userChoice;inst=null;$('ins').hidden=true};
+addEventListener('appinstalled',()=>{$('ins').hidden=true;say('ติดตั้งแอพแล้ว')});
+const askVer=w=>new Promise(ok=>{if(!w)return ok(null);const c=new MessageChannel;c.port1.onmessage=e=>ok(e.data);w.postMessage('getVersion',[c.port2]);setTimeout(()=>ok(null),2000)});
+let reg=null,ver=null,asked=false;
+async function showUpd(w){const n=await askVer(w);$('upd-t').textContent=`มีเวอร์ชันใหม่ v${ver||'?'} → v${n||'?'} งานที่ทำค้างไว้ไม่หาย`;$('upd').hidden=false;$('upd-go').onclick=async()=>{await autosave(true);asked=true;w.postMessage('skipWaiting')}}
+$('upd-no').onclick=()=>{$('upd').hidden=true};
+$('ver').onclick=async()=>{if(!reg)return say('เปิดจากไฟล์ในเครื่อง จึงไม่มีระบบอัปเดตอัตโนมัติ');if(reg.waiting)return showUpd(reg.waiting);try{await reg.update()}catch{return fail('เช็คเวอร์ชันไม่ได้ อาจไม่ได้ต่ออินเทอร์เน็ต')}if(!reg.installing&&!reg.waiting)say(`เป็นเวอร์ชันล่าสุดแล้ว (v${ver||'?'})`)};
+if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))(async()=>{try{
+  reg=await navigator.serviceWorker.register('./sw.js');
+  reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpd(w)})});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!asked||reloading)return;reloading=true;location.reload()});
+  setInterval(()=>reg.update().catch(()=>{}),36e5);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+  const a=await navigator.serviceWorker.ready;ver=await askVer(navigator.serviceWorker.controller||a.active);if(ver){$('ver').textContent='v'+ver;$('ver').title='กดเพื่อเช็คเวอร์ชันใหม่'}
+  if(reg.waiting&&navigator.serviceWorker.controller)showUpd(reg.waiting)}catch(e){console.warn('Service worker',e)}})();
+
+const ro=new ResizeObserver(()=>{if(svg.clientWidth!==ctx.w||svg.clientHeight!==ctx.h){ctx={w:svg.clientWidth,h:svg.clientHeight};fit()}});ro.observe(svg);
+}
+</script>
+</body></html>

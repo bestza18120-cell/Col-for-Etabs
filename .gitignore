@@ -1,0 +1,8 @@
+# ห้ามเอาไฟล์โครงการขึ้น repo
+*.e2k
+*.$et
+*.column
+*.EDB
+*.edb
+*.xlsx
+*.csv

@@ -1,0 +1,20 @@
+{
+  "name": "ETABS Column Rebar",
+  "short_name": "Column Rebar",
+  "description": "ดูและจัดเหล็กเสาจาก ETABS .e2k แล้วส่งกลับไปรัน Check หรือ Design",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10151c",
+  "theme_color": "#0b2542",
+  "lang": "th",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    { "action": "./", "accept": { "application/x-etabs-column+json": [".column"], "text/plain": [".e2k"] } }
+  ]
+}
